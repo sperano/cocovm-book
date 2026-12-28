@@ -1,0 +1,17 @@
+# Pandoc metadata for the PDF build (`just pdf`). The HTML build reads
+# book.toml instead.
+title: "Emulating the Color Computer"
+subtitle: "Inside CoCoVM: how the Tandy Color Computer works, chip by chip, and how to build a virtual machine for it in Rust"
+author: "Éric Spérano"
+lang: en-US
+documentclass: book
+classoption:
+  - oneside
+papersize: letter
+geometry:
+  - margin=1in
+toc-depth: 2
+colorlinks: true
+linkcolor: NavyBlue
+urlcolor: NavyBlue
+highlight-style: tango
