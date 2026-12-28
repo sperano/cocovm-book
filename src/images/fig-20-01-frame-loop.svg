@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
+  <title id="title">One CoCoVM frontend frame</title>
+  <desc id="desc">A flow from host wake through input, field execution, audio, texture presentation, chrome drawing, and the next absolute deadline, with fast-forward branching into sliced execution.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker><style>.box{stroke:#5F6368;stroke-width:2;rx:10}.wire{stroke:#5F6368;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.t{font:17px sans-serif;fill:#202124;text-anchor:middle}.s{font:14px sans-serif;fill:#5F6368;text-anchor:middle}.h{font:700 20px sans-serif;fill:#202124}</style></defs>
+  <rect width="1200" height="430" fill="#fff"/><text class="h" x="40" y="42">One VM update on the UI thread</text>
+  <rect class="box" x="35" y="95" width="135" height="80" fill="#F1F3F4"/><text class="t" x="102" y="128">Host wake</text><text class="s" x="102" y="153">deadline or event</text>
+  <path class="wire" d="M170 135 H205"/><rect class="box" x="205" y="95" width="150" height="80" fill="#E8F0FE"/><text class="t" x="280" y="124">Poll + input</text><text class="s" x="280" y="148">keyboard · joystick</text>
+  <path class="wire" d="M355 135 H390"/><rect class="box" x="390" y="95" width="155" height="80" fill="#FFF4E5"/><text class="t" x="467" y="124">Choose work</text><text class="s" x="467" y="148">debt or fast-forward</text>
+  <path class="wire" d="M545 135 H580"/><rect class="box" x="580" y="70" width="155" height="80" fill="#E6F4EA"/><text class="t" x="657" y="100">Run fields</text><text class="s" x="657" y="124">bounded real time</text>
+  <path class="wire" d="M545 145 C560 145 560 225 580 225"/><rect class="box" x="580" y="185" width="155" height="80" fill="#FFF4E5"/><text class="t" x="657" y="215">Run slice</text><text class="s" x="657" y="239">at most 50 ms</text>
+  <path class="wire" d="M735 110 H770"/><path class="wire" d="M735 225 C755 225 750 135 770 135"/><rect class="box" x="770" y="95" width="150" height="80" fill="#E8F0FE"/><text class="t" x="845" y="124">Drain audio</text><text class="s" x="845" y="148">push or discard</text>
+  <path class="wire" d="M920 135 H955"/><rect class="box" x="955" y="95" width="205" height="80" fill="#E6F4EA"/><text class="t" x="1057" y="124">Present texture</text><text class="s" x="1057" y="148">when cadence is due</text>
+  <path class="wire" d="M1057 175 V245"/><rect class="box" x="955" y="245" width="205" height="80" fill="#E8F0FE"/><text class="t" x="1057" y="274">Request next wake</text><text class="s" x="1057" y="298">absolute deadline</text>
+  <path class="wire" d="M955 285 H810"/><rect class="box" x="600" y="245" width="210" height="80" fill="#F1F3F4"/><text class="t" x="705" y="274">Draw chrome</text><text class="s" x="705" y="298">toolbar · menus · status</text>
+  <path class="wire" d="M600 285 H390 C270 285 270 215 102 215 V175"/><text class="s" x="365" y="317">return to manager; peer VMs and OS events run between updates</text>
+  <rect x="35" y="365" width="1125" height="38" rx="8" fill="#FFF4E5" stroke="#5F6368"/><text class="s" x="597" y="389">A host frame may execute zero, one, or several emulated fields.</text>
+</svg>
