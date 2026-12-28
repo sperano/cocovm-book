@@ -1,0 +1,22 @@
+[book]
+title = "Emulating the Color Computer"
+description = "Inside CoCoVM: how the Tandy Color Computer works, chip by chip, and how to build a virtual machine for it in Rust"
+authors = ["Éric Spérano"]
+language = "en"
+src = "src"
+
+[build]
+create-missing = false
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/sperano/cocovm-book"
+site-url = "/"
+
+[output.html.fold]
+enable = true
+level = 0
+
+[output.html.print]
+enable = true

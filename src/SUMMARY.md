@@ -1,0 +1,64 @@
+# Summary
+
+[Preface](preface.md)
+
+# Part I: Orientation
+
+- [Meet the Color Computer]()
+- [A Tour of CoCoVM]()
+- [The Shape of an Emulator]()
+
+# Part II: The Processor
+
+- [The MC6809 Programmer's Model]()
+- [Building the CPU Core]()
+- [Trusting the CPU]()
+
+# Part III: Memory, Time, and Glue
+
+- [The Address Space: SAM and the GIME MMU]()
+- [Keeping Time: Clocks, Scanlines, and Interrupts]()
+- [The PIAs: Keyboard, Joysticks, and the Lines Between]()
+
+# Part IV: Video
+
+- [The MC6847 VDG: Text, Semigraphics, and PMODE]()
+- [The GIME: CoCo 3 Graphics]()
+- [Through a Television: Composite Video, Artifacts, and Presentation]()
+
+# Part V: Sound
+
+- [Making Noise: The DAC, the Beeper, and the Audio Pipeline]()
+- [Sound Chips and Synthetic Speech]()
+
+# Part VI: Storage and Peripherals
+
+- [Cassettes]()
+- [Floppy Disks: The WD1773 and the FD-502]()
+- [Cartridges and the Multi-Pak Interface]()
+- [Hard Disks and DriveWire]()
+- [Printers, Serial Ports, and the Clock]()
+
+# Part VII: The Desktop Application
+
+- [The Frontend: Windows, Frames, and Real Time]()
+- [The Virtual Machine Manager]()
+- [Save States]()
+- [The Debugger]()
+- [Driving the Machine from Outside: The MCP Server]()
+
+# Part VIII: Craft
+
+- [Verifying Against Reality]()
+- [Performance]()
+- [Building, Packaging, and Releasing]()
+
+---
+
+[Afterword: Building an Emulator with AI Agents]()
+[Appendix A. CoCo I/O Register Reference]()
+[Appendix B. MC6809 Opcode Map and Cycle Table]()
+[Appendix C. Machine Definition File Reference]()
+[Appendix D. MCP Tool Reference]()
+[Appendix E. Further Reading]()
+[Glossary]()

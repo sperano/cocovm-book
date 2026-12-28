@@ -1,0 +1,7 @@
+# mdBook output
+/book/
+# pandoc output
+/build/
+# Python
+__pycache__/
+*.pyc

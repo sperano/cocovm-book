@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>CoCoVM's crates and the dependencies between them</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5F6368"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="400" fill="#FFFFFF"/>
+
+  <!-- Frontend -->
+  <rect x="230" y="24" width="300" height="78" rx="8" fill="#E8F0FE" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="380" y="52" text-anchor="middle" font-weight="bold" fill="#202124">coco-egui</text>
+  <text x="380" y="72" text-anchor="middle" fill="#202124">desktop frontend and virtual machine manager</text>
+  <text x="380" y="92" text-anchor="middle" fill="#5F6368" font-size="12">egui, cpal, gilrs, MCP server · GPL-3.0-or-later</text>
+
+  <!-- Core -->
+  <rect x="230" y="156" width="300" height="78" rx="8" fill="#E6F4EA" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="380" y="184" text-anchor="middle" font-weight="bold" fill="#202124">coco-core</text>
+  <text x="380" y="204" text-anchor="middle" fill="#202124">the headless machine: bus, SAM, GIME, PIAs, devices</text>
+  <text x="380" y="224" text-anchor="middle" fill="#5F6368" font-size="12">no window, no audio device · GPL-3.0-or-later</text>
+
+  <!-- CPU cores -->
+  <rect x="130" y="290" width="220" height="78" rx="8" fill="#FFF4E5" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="240" y="318" text-anchor="middle" font-weight="bold" fill="#202124">mc6809</text>
+  <text x="240" y="338" text-anchor="middle" fill="#202124">Motorola 6809E CPU core</text>
+  <text x="240" y="358" text-anchor="middle" fill="#5F6368" font-size="12">bus-generic, no dependencies · MIT OR Apache-2.0</text>
+
+  <rect x="410" y="290" width="220" height="78" rx="8" fill="#FFF4E5" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="520" y="318" text-anchor="middle" font-weight="bold" fill="#202124">tms7000</text>
+  <text x="520" y="338" text-anchor="middle" fill="#202124">TMS7040 microcontroller core</text>
+  <text x="520" y="358" text-anchor="middle" fill="#5F6368" font-size="12">for the Sound/Speech Cartridge · MIT OR Apache-2.0</text>
+
+  <!-- Test assets -->
+  <rect x="580" y="156" width="160" height="78" rx="8" fill="#F1F3F4" stroke="#5F6368" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="660" y="184" text-anchor="middle" font-weight="bold" fill="#202124">test-assets</text>
+  <text x="660" y="204" text-anchor="middle" fill="#202124">ROM and disk images</text>
+  <text x="660" y="224" text-anchor="middle" fill="#5F6368" font-size="12">tests only</text>
+
+  <!-- Arrows: dependency points from the user to what it uses -->
+  <line x1="380" y1="102" x2="380" y2="154" stroke="#5F6368" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="320" y1="234" x2="260" y2="288" stroke="#5F6368" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="234" x2="500" y2="288" stroke="#5F6368" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="530" y1="195" x2="578" y2="195" stroke="#5F6368" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+
+  <text x="20" y="388" fill="#5F6368" font-size="12">An arrow points from a crate to a crate it depends on. The dashed arrow is a development dependency.</text>
+</svg>
