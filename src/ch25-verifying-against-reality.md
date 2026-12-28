@@ -78,8 +78,8 @@ module includes its sibling only in test builds with `#[cfg(test)]` and a
 
 The arrangement preserves private access without turning a large production
 file into alternating blocks of implementation and fixtures. It also makes
-the boundary visible in a directory listing. A change to `sam.rs` invites a
-look at `sam_test.rs`; a new parser branch invites a case in the parser's
+the boundary visible in a directory listing. A change to `rtc.rs` invites a
+look at `rtc_test.rs`; a new parser branch invites a case in the parser's
 sibling rather than in a distant catch-all suite.
 
 Tests under a crate's `tests/` directory play a different role. Cargo compiles
@@ -273,6 +273,8 @@ fn mutate_cbor(cbor: &[u8], path: &[&str], new_value: Value) -> Vec<u8> {
     out
 }
 
+// ...
+
 fn navigate<'a>(root: &'a mut Value, path: &[&str]) -> &'a mut Value {
     let mut cursor = root;
     for key in path {
@@ -288,7 +290,7 @@ fn navigate<'a>(root: &'a mut Value, path: &[&str]) -> &'a mut Value {
     cursor
 }
 ```
-*Listing 25-4. Hostile snapshot tests mutate a valid serialized tree at a named field (crates/coco-core/tests/snapshot_engine/hostile_payload.rs, lines 45–71).*
+*Listing 25-4. Hostile snapshot tests mutate a valid serialized tree at a named field (crates/coco-core/tests/snapshot_engine/hostile_payload.rs, lines 50–72).*
 
 The mutation helper is allowed to panic because a missing key means the test
 fixture no longer describes the schema it claims to test. The production
@@ -464,7 +466,7 @@ means the checked contracts still hold, the available assets still boot, and
 the recorded edge cases still fail safely. The known-gaps register states what
 that verdict excludes. That boundary is part of the result.
 
-[Chapter 26](ch26-performance.md) applies the same discipline to speed. A fast
-emulator is not one that felt responsive during development; it is one measured
-under named workloads, with output checked so an optimization cannot win by
-doing less work.
+Chapter 26, *Performance*, applies the same discipline to speed. A fast emulator
+is not one that felt responsive during development; it is one measured under
+named workloads, with output checked so an optimization cannot win by doing
+less work.
