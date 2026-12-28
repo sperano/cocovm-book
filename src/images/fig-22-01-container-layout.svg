@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" role="img" aria-labelledby="title desc">
+  <title id="title">The ccstate container layout</title>
+  <desc id="desc">A twelve-byte header containing magic, container version, and schema version precedes a gzip-compressed CBOR payload.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5F6368"/>
+    </marker>
+  </defs>
+  <rect width="960" height="280" fill="#FFFFFF"/>
+  <text x="50" y="44" font-family="sans-serif" font-size="20" font-weight="700" fill="#202124">.ccstate bytes</text>
+  <g stroke="#5F6368" stroke-width="2">
+    <rect x="50" y="80" width="220" height="86" rx="8" fill="#E8F0FE"/>
+    <rect x="270" y="80" width="150" height="86" fill="#E6F4EA"/>
+    <rect x="420" y="80" width="190" height="86" fill="#FFF4E5"/>
+    <rect x="610" y="80" width="300" height="86" rx="8" fill="#F1F3F4"/>
+  </g>
+  <g font-family="sans-serif" text-anchor="middle" fill="#202124">
+    <text x="160" y="115" font-size="18" font-weight="700">CCSTATE</text>
+    <text x="160" y="141" font-size="15">7-byte magic</text>
+    <text x="345" y="112" font-size="17" font-weight="700">Container</text>
+    <text x="345" y="137" font-size="15">version · 1 byte</text>
+    <text x="515" y="112" font-size="17" font-weight="700">Schema</text>
+    <text x="515" y="137" font-size="15">version · u32 LE</text>
+    <text x="760" y="112" font-size="17" font-weight="700">gzip stream</text>
+    <text x="760" y="137" font-size="15">CBOR payload</text>
+  </g>
+  <g font-family="sans-serif" font-size="14" fill="#5F6368" text-anchor="middle">
+    <text x="160" y="190">bytes 0–6</text>
+    <text x="345" y="190">byte 7</text>
+    <text x="515" y="190">bytes 8–11</text>
+    <text x="760" y="190">byte 12 onward</text>
+  </g>
+  <path d="M50 230 H610" stroke="#5F6368" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="330" y="256" font-family="sans-serif" font-size="15" text-anchor="middle" fill="#5F6368">Parse and reject unknown versions before inflating the body</text>
+</svg>

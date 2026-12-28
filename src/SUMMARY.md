@@ -43,7 +43,7 @@
 
 - [The Frontend: Windows, Frames, and Real Time](ch20-the-frontend.md)
 - [The Virtual Machine Manager](ch21-the-virtual-machine-manager.md)
-- [Save States]()
+- [Save States](ch22-save-states.md)
 - [The Debugger]()
 - [Driving the Machine from Outside: The MCP Server]()
 
