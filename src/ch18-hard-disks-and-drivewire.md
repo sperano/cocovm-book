@@ -49,7 +49,7 @@ fn vhd_read_sector(&mut self, drive: usize) {
     }
 }
 ```
-*Listing 18-1. A VHD Read enters memory through the ordinary system bus (crates/coco-core/src/bus/vhd_bridge.rs, lines 47–63).*
+*Listing 18-1. A VHD Read enters memory through the ordinary system bus (crates/coco-core/src/bus/vhd_bridge.rs, lines 47–64).*
 
 The buffer is a 16-bit *logical* address. On a CoCo 3, every byte in this loop takes the GIME translation active at that address. Incrementing past `$FFFF` wraps to `$0000`, and a buffer that overlaps I/O performs I/O. That last case explains the device's reentrancy guard: a transfer that reaches `$FF83` must not recursively start another command and overwrite the outer command's result. Register writes encountered elsewhere in the window still take effect.
 
@@ -214,7 +214,7 @@ fn advance(&mut self, index: usize) {
     }
 }
 ```
-*Listing 18-4. A command alternates bounded channel output with bounded host work (crates/coco-core/src/drivewire/command.rs, lines 359–395).*
+*Listing 18-4. A command alternates bounded channel output with bounded host work (crates/coco-core/src/drivewire/command.rs, lines 359–396).*
 
 ## Named Objects above the Disk Drives
 
@@ -319,4 +319,4 @@ Those boot tests return early when copyrighted ROMs or external disk images are 
 
 The remaining boundaries are equally explicit. VHD's initial selection and flush-error status are emulator choices rather than measurements. DriveWire compatibility is checked against cited server and guest implementations, not electrical hardware. Share confinement retains the host symlink race, and file leases do not coordinate other processes. Virtual serial channels drop excess guest output because their wire has no flow control.
 
-The seven VHD registers make a hard disk look like one large memory transfer. DriveWire starts with the same 256-byte sector and grows into a host-services boundary: packet parser, channel multiplexer, command runner, path jail, lease registry, and print spool. Keeping those layers explicit lets the guest see a small machine while the emulator accepts the responsibilities of the much larger host behind it. [Chapter 19, *Printers, Serial Ports, and the Clock*](ch19-printers-serial-ports-and-the-clock.md) returns to the physical ports and timing devices that DriveWire partly replaces.
+The seven VHD registers make a hard disk look like one large memory transfer. DriveWire starts with the same 256-byte sector and grows into a host-services boundary: packet parser, channel multiplexer, command runner, path jail, lease registry, and print spool. Keeping those layers explicit lets the guest see a small machine while the emulator accepts the responsibilities of the much larger host behind it. Chapter 19, *Printers, Serial Ports, and the Clock*, returns to the physical ports and timing devices that DriveWire partly replaces.
