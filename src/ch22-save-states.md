@@ -17,9 +17,6 @@ The tree is not the whole running application. A save state carries values that 
 
 It does not carry whole ROM, floppy, VHD, DriveWire, or tape images. Those remain files and are reopened at restore time. Nor does it carry host endpoints, filesystem handles, debugger watch tables, the rendered framebuffer, audio output waiting for the host, or reusable scratch buffers. Some are unsafe or meaningless in another process; others can be derived again.
 
-![The snapshot carries the owned emulation tree and media references; restore reattaches files, host resources, and derived buffers around it.](images/fig-22-02-snapshot-boundary.svg)
-*Figure 22-2. The snapshot carries the owned emulation tree and media references; restore reattaches files, host resources, and derived buffers around it.*
-
 That distinction is finer than “device state in, files out.” A sector transfer already in progress contains a small buffer of bytes fetched from a disk. The buffer travels because it is the controller's present state. The disk image from which those bytes came does not. Likewise, the emulated DMP-105 printer state can travel through a serializable enum, while a host print-file handle cannot.
 
 The ROM boundary is explicit in `SystemBus`. RAM uses CBOR's native byte-string representation, while ROM deserializes as an empty box until the caller supplies the correct image. The bus variant is also skipped: it duplicates `MachineConfig::variant`, so accepting both would let a hostile file make address decoding disagree with the machine identity.
@@ -52,6 +49,9 @@ A saved tree needs framing before a decoder can interpret it. CoCoVM's container
 ![A ccstate file begins with magic, a one-byte container version, and a four-byte schema version, followed by gzip-compressed CBOR.](images/fig-22-01-container-layout.svg)
 *Figure 22-1. A `.ccstate` file separates container framing from the serialized machine schema.*
 
+![The snapshot carries the owned emulation tree and media references; restore reattaches files, host resources, and derived buffers around it.](images/fig-22-02-snapshot-boundary.svg)
+*Figure 22-2. The snapshot carries the owned emulation tree and media references; restore reattaches files, host resources, and derived buffers around it.*
+
 The two version numbers answer different questions. Container version 1 says how to locate and decode the body. Schema version 1 says what the decoded tree means. A future format could change compression or framing without pretending the machine fields changed; conversely, the machine schema could change while retaining the same envelope.
 
 Saving builds a borrowing payload, encodes it as CBOR, compresses that byte vector, and prepends the header:
@@ -59,13 +59,13 @@ Saving builds a borrowing payload, encodes it as CBOR, compresses that byte vect
 ```rust,ignore
 let payload = SnapshotPayloadRef { media, machine };
 let mut cbor = Vec::new();
-ciborium::into_writer(&payload, &mut cbor)
-    .map_err(|e| SnapshotError::Encode(e.to_string()))?;
+ciborium::into_writer(&payload, &mut cbor).map_err(|e| SnapshotError::Encode(e.to_string()))?;
 
 let mut gz = GzEncoder::new(Vec::new(), Compression::default());
-std::io::Write::write_all(&mut gz, &cbor)
+std::io::Write::write_all(&mut gz, &cbor).map_err(|e| SnapshotError::Encode(e.to_string()))?;
+let compressed = gz
+    .finish()
     .map_err(|e| SnapshotError::Encode(e.to_string()))?;
-let compressed = gz.finish().map_err(|e| SnapshotError::Encode(e.to_string()))?;
 
 let mut out = Vec::with_capacity(HEADER_LEN + compressed.len());
 out.extend_from_slice(CONTAINER_MAGIC);
@@ -92,11 +92,14 @@ First, `#[serde(skip)]` marks host-only or derived state. Deserialization suppli
 
 Second, identity is derived rather than trusted. `snapshot::restore` sets `machine.bus.variant` from `machine.config.variant` before validation or media work. `Machine::after_restore` repeats the assignment for callers that deserialize a `Machine` by another route. A test even inserts a legacy, contradictory `bus.variant` key into CBOR and verifies that configuration wins in both directions.
 
-Third, fixed byte arrays larger than serde's built-in 32-element array support use `serde_util::byte_array`. The helper serializes `[u8; N]` as native bytes, then converts the decoded vector back into exactly `[u8; N]`. A payload with the wrong length is rejected; it is never truncated or padded. This handles structures such as the Sound/Speech Cartridge's 512-byte RAM without turning their size into an unchecked convention.
+Third, fixed byte arrays larger than serde's built-in 32-element array support use `serde_util::byte_array`. The helper serializes `[u8; N]` as native bytes, then converts the decoded vector back into exactly `[u8; N]`. A payload with the wrong length is rejected; it is never truncated or padded. This handles structures such as the Sound/Speech Cartridge's 2 KB (2,048-byte) RAM, declared in `crates/coco-core/src/ssc/board.rs`, without turning their size into an unchecked convention.
 
 Fourth, saving and loading use twin payload types:
 
 ```rust,ignore
+/// Everything a snapshot needs besides resolved media bytes: the machine
+/// tree (config travels inside `machine.config`) plus where its media came
+/// from.
 #[derive(Serialize, Deserialize)]
 pub struct SnapshotPayload {
     pub media: MediaRefs,
@@ -152,6 +155,15 @@ let SnapshotPayload { media, mut machine } = payload;
 rederive_bus_identity(&mut machine);
 validate_payload_shape(&machine)?;
 
+let MediaSources {
+    system_rom,
+    cart_roms,
+    disks,
+    vhds,
+    drivewire,
+    tape,
+} = sources;
+
 let mut missing = Vec::new();
 restore_system_rom(&mut machine, &media, system_rom, &mut missing);
 restore_cart_roms(&mut machine, &media, cart_roms, &mut missing)?;
@@ -161,10 +173,15 @@ restore_drivewire(&mut machine, &media, drivewire, &mut missing)?;
 restore_tape(&mut machine, &media, tape, &mut missing)?;
 
 if !missing.is_empty() {
-    return Err(SnapshotError::MissingMedia { descriptions: missing });
+    return Err(SnapshotError::MissingMedia {
+        descriptions: missing,
+    });
 }
 
+// Must run after restore_disks: JvcDisk::data is skipped until
+// reattached, else this false-flags every transfer.
 validate_restored_disk_transfers(&mut machine)?;
+
 machine.after_restore();
 let notes = standing_notes(&mut machine);
 Ok(RestoredMachine { machine, notes })
