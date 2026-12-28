@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="460" viewBox="0 0 960 460" role="img" aria-labelledby="title desc">
+  <title id="title">JVC header and two-sided track layout</title>
+  <desc id="desc">An optional zero-to-five-byte JVC header describes sectors per track, sides, size code, first sector ID, and attributes. Data rows then interleave side zero and side one within each track.</desc>
+  <defs><style>.box{stroke:#5F6368;stroke-width:2}.h{font:bold 18px sans-serif;fill:#202124;text-anchor:middle}.t{font:16px sans-serif;fill:#202124;text-anchor:middle}.s{font:14px sans-serif;fill:#5F6368;text-anchor:middle}.mono{font:15px monospace;fill:#202124;text-anchor:middle}</style></defs>
+  <rect width="960" height="460" fill="#fff"/>
+  <text class="h" x="480" y="32">Optional JVC header: length = file length mod 256</text>
+  <g transform="translate(50 55)">
+    <rect class="box" width="172" height="85" fill="#FFF4E5"/><rect class="box" x="172" width="172" height="85" fill="#FFF4E5"/><rect class="box" x="344" width="172" height="85" fill="#FFF4E5"/><rect class="box" x="516" width="172" height="85" fill="#FFF4E5"/><rect class="box" x="688" width="172" height="85" fill="#FFF4E5"/>
+    <text class="mono" x="86" y="27">byte 0</text><text class="t" x="86" y="55">sectors / track</text><text class="s" x="86" y="75">default 18</text>
+    <text class="mono" x="258" y="27">byte 1</text><text class="t" x="258" y="55">sides</text><text class="s" x="258" y="75">default 1</text>
+    <text class="mono" x="430" y="27">byte 2</text><text class="t" x="430" y="55">size code</text><text class="s" x="430" y="75">default 1</text>
+    <text class="mono" x="602" y="27">byte 3</text><text class="t" x="602" y="55">first ID</text><text class="s" x="602" y="75">default 1</text>
+    <text class="mono" x="774" y="27">byte 4</text><text class="t" x="774" y="55">attributes</text><text class="s" x="774" y="75">must be 0</text>
+  </g>
+  <text class="h" x="480" y="190">Two-sided data rows</text>
+  <g transform="translate(120 215)">
+    <rect class="box" width="180" height="72" fill="#E8F0FE"/><rect class="box" x="180" width="180" height="72" fill="#E6F4EA"/><rect class="box" x="360" width="180" height="72" fill="#E8F0FE"/><rect class="box" x="540" width="180" height="72" fill="#E6F4EA"/>
+    <text class="t" x="90" y="31">track 0 · side 0</text><text class="s" x="90" y="55">sectors 1…18</text>
+    <text class="t" x="270" y="31">track 0 · side 1</text><text class="s" x="270" y="55">sectors 1…18</text>
+    <text class="t" x="450" y="31">track 1 · side 0</text><text class="s" x="450" y="55">sectors 1…18</text>
+    <text class="t" x="630" y="31">track 1 · side 1</text><text class="s" x="630" y="55">sectors 1…18</text>
+  </g>
+  <text class="mono" x="480" y="335">offset = header + ((track × sides + side) × SPT + sector − first ID) × sector size</text>
+  <rect class="box" x="205" y="365" width="550" height="62" rx="10" fill="#F1F3F4"/>
+  <text class="t" x="480" y="390">Headerless OS-9 check</text><text class="s" x="480" y="414">LSN0 total, side flag, and SPT must agree with the complete file</text>
+</svg>

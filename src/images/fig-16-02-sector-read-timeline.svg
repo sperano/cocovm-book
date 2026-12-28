@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+  <title id="title">FD-502 sector-read handshake</title>
+  <desc id="desc">After a Read Sector command, HALT is asserted while DRQ is low. Each DRQ releases HALT for a data-register load. After the final DRQ, a 60-cycle CRC trailer precedes INTRQ, HALT disable, and NMI.</desc>
+  <defs><style>.axis{stroke:#5F6368;stroke-width:1.5}.wave{stroke:#202124;stroke-width:3;fill:none}.dash{stroke:#5F6368;stroke-width:1.4;stroke-dasharray:5 5}.h{font:bold 18px sans-serif;fill:#202124}.t{font:15px sans-serif;fill:#202124}.s{font:14px sans-serif;fill:#5F6368}.note{fill:#FFF4E5;stroke:#5F6368;stroke-width:1.5}</style></defs>
+  <rect width="960" height="440" fill="#fff"/>
+  <text class="h" x="35" y="32">Time →</text>
+  <line class="axis" x1="150" y1="45" x2="925" y2="45"/>
+  <text class="t" x="35" y="102">DRQ</text><path class="wave" d="M150 115 H350 V80 H390 V115 H475 V80 H515 V115 H650 V80 H690 V115 H925"/>
+  <text class="t" x="35" y="192">HALT*</text><path class="wave" d="M150 170 H350 V205 H390 V170 H475 V205 H515 V170 H650 V205 H690 V170 H755 V205 H925"/>
+  <text class="t" x="35" y="282">INTRQ</text><path class="wave" d="M150 295 H755 V260 H925"/>
+  <text class="t" x="35" y="362">NMI</text><path class="wave" d="M150 375 H755 V340 H810 V375 H925"/>
+  <line class="dash" x1="170" y1="50" x2="170" y2="400"/><text class="s" x="155" y="420">command</text>
+  <line class="dash" x1="350" y1="60" x2="350" y2="230"/><text class="s" x="330" y="65">first byte: 900 cycles</text>
+  <line class="dash" x1="475" y1="60" x2="475" y2="230"/><text class="s" x="430" y="245">30 cycles</text>
+  <line class="dash" x1="650" y1="60" x2="650" y2="230"/><text class="s" x="620" y="65">last DRQ</text>
+  <line class="dash" x1="755" y1="245" x2="755" y2="400"/><text class="s" x="730" y="245">+60 cycles</text>
+  <rect class="note" x="330" y="120" width="80" height="28" rx="6"/><text class="s" x="370" y="140" text-anchor="middle">LDA data</text>
+  <rect class="note" x="455" y="120" width="80" height="28" rx="6"/><text class="s" x="495" y="140" text-anchor="middle">LDA data</text>
+  <rect class="note" x="630" y="120" width="80" height="28" rx="6"/><text class="s" x="670" y="140" text-anchor="middle">last LDA</text>
+  <text class="s" x="760" y="320">INTRQ clears HALT enable; enabled rising edge latches NMI</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">Write Track parser states</title>
+  <desc id="desc">The parser scans gaps for F5 sync bytes. FE starts an ID field and F7 latches it. FB or F8 starts a data field and its F7 terminator writes a complete sector, then parsing returns to the gap state.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker><style>.box{stroke:#5F6368;stroke-width:2}.wire{stroke:#5F6368;stroke-width:2;fill:none;marker-end:url(#arrow)}.h{font:bold 18px sans-serif;fill:#202124;text-anchor:middle}.t{font:15px sans-serif;fill:#202124;text-anchor:middle}.s{font:13px sans-serif;fill:#5F6368;text-anchor:middle}.code{font:14px monospace;fill:#202124;text-anchor:middle}</style></defs>
+  <rect width="960" height="520" fill="#fff"/>
+  <rect class="box" x="55" y="205" width="135" height="90" rx="10" fill="#F1F3F4"/><text class="h" x="122" y="240">Gap</text><text class="s" x="122" y="268">ignore filler</text>
+  <rect class="box" x="250" y="205" width="135" height="90" rx="10" fill="#E8F0FE"/><text class="h" x="317" y="240">Sync</text><text class="s" x="317" y="268">one or more $F5</text>
+  <rect class="box" x="445" y="55" width="170" height="90" rx="10" fill="#FFF4E5"/><text class="h" x="530" y="90">ID field</text><text class="s" x="530" y="116">track, side, sector, size</text>
+  <rect class="box" x="700" y="55" width="180" height="90" rx="10" fill="#FFF4E5"/><text class="h" x="790" y="90">ID terminator</text><text class="s" x="790" y="116">wait for $F7</text>
+  <rect class="box" x="445" y="355" width="170" height="90" rx="10" fill="#E6F4EA"/><text class="h" x="530" y="390">Data field</text><text class="s" x="530" y="416">gather payload bytes</text>
+  <rect class="box" x="700" y="355" width="180" height="90" rx="10" fill="#E6F4EA"/><text class="h" x="790" y="390">Data terminator</text><text class="s" x="790" y="416">wait for $F7</text>
+  <path class="wire" d="M190 250 H250"/><text class="code" x="220" y="235">$F5</text>
+  <path class="wire" d="M385 225 C415 190 425 125 445 105"/><text class="code" x="414" y="170">$FE</text>
+  <path class="wire" d="M615 100 H700"/><text class="s" x="657" y="84">four bytes</text>
+  <path class="wire" d="M790 145 C790 210 610 205 190 230"/><text class="code" x="650" y="190">$F7: remember ID</text>
+  <path class="wire" d="M385 275 C415 310 425 375 445 395"/><text class="code" x="415" y="335">$FB / $F8</text>
+  <path class="wire" d="M615 400 H700"/><text class="s" x="657" y="384">sector size bytes</text>
+  <path class="wire" d="M790 445 C790 490 260 485 122 295"/><text class="code" x="530" y="482">$F7: write sector using last ID and live side</text>
+  <path class="wire" d="M317 205 C300 165 335 145 350 185"/><text class="code" x="335" y="150">$F5</text>
+  <text class="s" x="480" y="25">Unexpected marks return to Gap; completed sectors are committed immediately</text>
+</svg>
