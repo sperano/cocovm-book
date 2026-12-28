@@ -94,7 +94,7 @@ pub fn write_strobe(&mut self, addr: u16) {
     }
 }
 ```
-*Listing 7-1. SAM control writes derive both the bit number and its new value from the address (crates/coco-core/src/sam.rs, lines 233–252).*
+*Listing 7-1. SAM control writes derive both the bit number and its new value from the address (crates/coco-core/src/sam.rs, lines 235–252).*
 
 At power-up, TY is clear and the ROM map is active. CPU addresses
 `$0000`–`$7FFF` select RAM. Extended Color BASIC occupies `$8000`–`$9FFF`,
@@ -125,7 +125,7 @@ window; TY removes the ROM and cartridge selections.
 
 The vector mirror demonstrates why all-RAM is not literally all 65,536
 addresses. Suppose software has set M1 and TY, stored a byte at physical
-`$BFFE`, and then reads `$FFFE` for the reset-vector low byte. The first access
+`$BFFE`, and then reads `$FFFE` for the reset-vector high byte. The first access
 uses RAM because `$BFFE` lies below the fixed page; the second still reads the
 corresponding Color BASIC ROM byte. A write to `$FFFE` cannot alter either
 location. Fixed vectors allow the processor to recover a ROM entry point even
@@ -196,7 +196,7 @@ pub fn map(&self, addr: u16) -> SAMTarget {
     }
 }
 ```
-*Listing 7-2. The SAM resolves fixed regions before its selectable RAM and ROM maps (crates/coco-core/src/sam.rs, lines 254–292).*
+*Listing 7-2. The SAM resolves fixed regions before its selectable RAM and ROM maps (crates/coco-core/src/sam.rs, lines 256–292).*
 
 ## Eight Slots into Physical Memory
 
@@ -249,7 +249,7 @@ pub fn write_init1(&mut self, val: u8) {
     self.task = usize::from(val & init1::TR != 0);
 }
 ```
-*Listing 7-3. GIME translation selects one task and one 8K slot (crates/coco-core/src/gime.rs, lines 243–265).*
+*Listing 7-3. GIME translation selects one task and one 8K slot (crates/coco-core/src/gime.rs, lines 245–265).*
 
 When MMUEN is clear, the GIME uses a fixed window at physical
 `$70000`–`$7FFFF`: translation is `$70000 | logical`. `SystemBus::phys` then
@@ -399,7 +399,7 @@ fn is_rom_window(&self, addr: u16) -> bool {
     (ROM_WINDOW_BASE..CONSTANT_RAM_BASE).contains(&addr)
 }
 ```
-*Listing 7-4. Physical RAM masking and the ROM predicate give the `$FE00` page its special behavior (crates/coco-core/src/bus.rs, lines 247–271).*
+*Listing 7-4. Physical RAM masking and the ROM predicate give the `$FE00` page its special behavior (crates/coco-core/src/bus.rs, lines 248–271).*
 
 ## The I/O Page
 
@@ -525,7 +525,7 @@ fn read(&mut self, addr: u16) -> u8 {
     self.ram[p]
 }
 ```
-*Listing 7-6. A read branches once by machine variant, then applies the CoCo 3 overlays in priority order (crates/coco-core/src/bus.rs, lines 299–323).*
+*Listing 7-6. A read branches once by machine variant, then applies the CoCo 3 overlays in priority order (crates/coco-core/src/bus.rs, lines 300–323).*
 
 Writes use a related but deliberately different sequence. They branch to
 `sam_write` for the early machines, discard writes to `$FFE0` and above, route
@@ -615,11 +615,11 @@ truncation from mirroring: `$1000` reads `$FF` and ignores a write.
 `crates/coco-core/tests/bus_map.rs` uses a synthetic ROM whose bytes reveal
 their offsets. Tests show that `$8000` starts at ROM offset zero, `$FF90` is an
 I/O register rather than ROM, and `$FFE0`–`$FFFF` stays internal under external
-ROM and all-RAM selections. Separate cases exercise all four MC combinations,
-the MC3 page, write-through beneath ROM, and the closed MC2 gate. Translation
-tests prove the disabled `$70000` window, 128K masking, both tasks, and a chosen
-8K block. The MMU readback test writes `$FF`, inspects the stored `$FF`, then
-expects `$3F` from the bus.
+ROM and all-RAM selections. Separate cases exercise the MC=%00, %10, and %11
+combinations, the MC3 page, write-through beneath ROM, and the closed MC2 gate.
+Translation tests prove the disabled `$70000` window, 128K masking, both tasks,
+and a chosen 8K block. The MMU readback test writes `$FF`, inspects the stored
+`$FF`, then expects `$3F` from the bus.
 
 These tests use exact values because several wrong models produce plausible
 nonzero bytes. Checking only that a ROM read succeeds would not distinguish
