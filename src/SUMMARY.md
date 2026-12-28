@@ -24,7 +24,7 @@
 
 - [The MC6847 VDG: Text, Semigraphics, and PMODE](ch10-the-mc6847-vdg.md)
 - [The GIME: CoCo 3 Graphics](ch11-the-gime.md)
-- [Through a Television: Composite Video, Artifacts, and Presentation]()
+- [Through a Television: Composite Video, Artifacts, and Presentation](ch12-through-a-television.md)
 
 # Part V: Sound
 

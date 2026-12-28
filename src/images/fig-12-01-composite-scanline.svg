@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
+  <title id="title">A conceptual composite-video scanline</title>
+  <desc id="desc">A color burst establishes phase before active video, where a slower luminance shape and faster chrominance oscillation share one signal.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#5F6368"/></marker>
+  </defs>
+  <rect width="960" height="400" fill="#FFFFFF"/>
+  <text x="480" y="34" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#202124">One composite scanline</text>
+  <line x1="70" y1="310" x2="910" y2="310" stroke="#5F6368" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="910" y="338" text-anchor="end" font-family="sans-serif" font-size="16" fill="#5F6368">time →</text>
+  <rect x="92" y="62" width="168" height="226" rx="10" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/>
+  <rect x="280" y="62" width="590" height="226" rx="10" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/>
+  <text x="176" y="88" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#202124">color burst</text>
+  <text x="575" y="88" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#202124">active picture</text>
+  <path d="M112 182 C122 132 132 232 142 182 S162 132 172 182 S192 232 202 182 S222 132 232 182" fill="none" stroke="#7B1FA2" stroke-width="4"/>
+  <line x1="112" y1="182" x2="232" y2="182" stroke="#5F6368" stroke-width="1" stroke-dasharray="5 5"/>
+  <text x="176" y="256" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#5F6368">phase reference</text>
+  <path d="M305 224 C365 224 395 124 455 124 S545 244 605 244 S685 154 745 154 S805 205 850 205" fill="none" stroke="#1A73E8" stroke-width="5"/>
+  <text x="808" y="126" font-family="sans-serif" font-size="16" font-weight="700" fill="#1A73E8">luminance</text>
+  <text x="808" y="146" font-family="sans-serif" font-size="14" fill="#5F6368">picture brightness</text>
+  <path d="M305 224 C313 196 321 252 329 224 S345 196 353 224 S369 252 377 224 S393 196 401 224 S417 252 425 224 S441 196 449 224 S465 252 473 224 S489 196 497 224 S513 252 521 224 S537 196 545 224 S561 252 569 224 S585 196 593 224 S609 252 617 224 S633 196 641 224 S657 252 665 224 S681 196 689 224 S705 252 713 224 S729 196 737 224 S753 252 761 224 S777 196 785 224" fill="none" stroke="#D93025" stroke-width="2.5"/>
+  <text x="808" y="236" font-family="sans-serif" font-size="16" font-weight="700" fill="#D93025">chrominance</text>
+  <text x="808" y="256" font-family="sans-serif" font-size="14" fill="#5F6368">phase → hue</text>
+  <line x1="260" y1="52" x2="260" y2="300" stroke="#5F6368" stroke-width="2" stroke-dasharray="6 6"/>
+  <text x="480" y="374" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#5F6368">Conceptual components; CoCoVM does not synthesize this analog waveform.</text>
+</svg>
