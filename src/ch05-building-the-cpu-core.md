@@ -31,6 +31,9 @@ accident.
 
 ```rust,ignore
 /// The CPU's view of the outside world.
+///
+/// `read` takes `&mut self` deliberately: reads can have side effects (PIA flags,
+/// GIME status registers clear-on-read). See `DESIGN.md` §2a.
 pub trait Bus {
     fn read(&mut self, addr: u16) -> u8;
     fn write(&mut self, addr: u16, val: u8);
