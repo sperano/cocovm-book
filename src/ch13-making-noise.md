@@ -32,6 +32,7 @@ The model derives its inputs from actual PIA pins, not only output latches. That
 
 ```rust,ignore
 fn snapshot_audio_inputs(&self) -> crate::audio::AudioInputs {
+    /// PIA1 PB1: the single-bit sound output.
     const SINGLE_BIT: u8 = 0x02;
     let (cart_left, cart_right) = self.cart.sound_levels();
     crate::audio::AudioInputs {
@@ -182,7 +183,7 @@ The processed device-rate frames enter a `Mutex<VecDeque<[f32; 2]>>`. Its logica
 
 The mutex is the only synchronization between the UI producer and cpal's device thread. The callback locks it, removes one stereo frame for each requested host frame, and maps channels. A mono device receives the average of left and right. With two or more channels, even channels receive left and odd channels receive right.
 
-Opening audio is allowed to fail. No default device, unsupported configuration, or stream error leaves `AudioOutput` disabled, logs a warning, and turns producer calls into no-ops. The VM continues to run. Reset, power cycle, and state restoration clear queued audio and all filter and resampler history so samples from the old machine state cannot bleed into the new one.
+Opening audio is allowed to fail. No default device, unsupported configuration, or stream error leaves `AudioOutput` disabled, logs a warning, and turns producer calls into no-ops. The VM continues to run. Power cycling and state restoration clear queued audio and all filter and resampler history so samples from the old machine state cannot bleed into the new one.
 
 ## When the Device Finds an Empty Queue
 
@@ -195,10 +196,7 @@ for frame in data.chunks_mut(self.channels) {
     if let Some(sample) = buf.pop_front() {
         self.held = sample;
     } else {
-        #[cfg(feature = "perf")]
-        {
-            missing += 1;
-        }
+        // ...
         self.held[0] *= self.decay;
         self.held[1] *= self.decay;
     }
@@ -248,11 +246,11 @@ The meter reads the raw latch bytes, not filtered host output. That is useful wh
 
 Audio verification should not depend on a person's ears, a particular output device, or real-time host scheduling. CoCoVM tests the boundaries separately.
 
-`tests/sound.rs` configures PIA directions and control lines through the bus. It proves that the internal DAC reaches the mono mix only with SNDEN high and mux selection `%00`, and that PB1 remains audible with SNDEN low. It also checks that every scanline contributes exactly four grid frames.
+`tests/sound.rs` configures PIA directions and control lines through the bus. It proves that the internal DAC reaches the mono mix only with SNDEN high and mux selection `%00`, and that PB1 remains audible with SNDEN low. It also checks that a field yields exactly four grid frames per scanline in total.
 
 `tests/audio_grid.rs` advances a parked machine by deterministic instructions, writes audio registers at selected points within a line, and inspects only that line's four frames. One test requires a mid-line write to divide quiet and loud slots. The regression test raises and lowers the DAC within one line, proving that the pulse the old point sampler lost now survives. Further tests cover centered beeper output, inhibited hold, and a crossfade whose steps remain bounded before it settles.
 
-`tests/orch90.rs` checks exact register decode, open-bus reads, independent latches, hard-panned stereo, mux independence, MPI behavior, autostart, and an audible machine stream. Frontend unit tests exercise DC rejection, low-pass attenuation, resampler state across batches, queue bounds, mute and reset behavior, channel mapping, and the 50 ms underrun fade with a headless `AudioOutput`.
+`tests/orch90.rs` checks exact register decode, open-bus reads, independent latches, hard-panned stereo, mux independence, MPI behavior, autostart, and an audible machine stream. Frontend unit tests exercise DC rejection, low-pass attenuation, resampler state across batches, queue bounds, mute and reset behavior, channel mapping, and the callback's 50 ms underrun fade.
 
 The performance fixture has its own important test: it verifies that the synthetic DAC program configured the PIA and branch correctly before anyone treats its throughput as evidence. Earlier fixture code wrote `$FF20` while the DDR was still selected, left SNDEN low, and branched to the wrong place. It was fast, silent, and useless. The corrected tests check loop progress, changing finite samples, mono routing, expected sample counts, and changing video frames. None asserts an absolute wall-clock speed.
 
