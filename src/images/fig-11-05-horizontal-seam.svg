@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" role="img" aria-labelledby="t d">
+  <title id="t">GIME horizontal offset and 256-byte seam</title>
+  <desc id="d">A 160-byte fetch window begins at byte 200, crosses byte 255, and wraps to byte zero; HVEN makes the next row begin 256 bytes later.</desc>
+  <rect width="1000" height="440" fill="white"/>
+  <style>text{font-family:sans-serif;fill:#202124}.h{font-size:24px;font-weight:bold}.a{font-size:17px;font-weight:bold}.n{font-size:15px}.s{font-size:13px;fill:#5F6368}.b{stroke:#5F6368;stroke-width:2}</style>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0l8 4-8 4z" fill="#5F6368"/></marker></defs>
+  <text x="500" y="38" text-anchor="middle" class="h">The window moves; the 256-byte seam stays put</text>
+  <g transform="translate(60 90)">
+    <text x="0" y="0" class="a">memory row N</text>
+    <rect class="b" y="18" width="880" height="72" fill="#F1F3F4"/>
+    <rect x="688" y="19" width="191" height="70" fill="#E8F0FE"/>
+    <rect x="1" y="19" width="357" height="70" fill="#E8F0FE"/>
+    <text x="784" y="61" text-anchor="middle" class="n">bytes 200–255</text><text x="179" y="61" text-anchor="middle" class="n">bytes 0–103</text>
+    <path d="M688 8h190" stroke="#5F6368" stroke-width="2" marker-end="url(#arrow)"/><path d="M878 8C920 8 920 108 0 108" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#arrow)"/>
+    <text x="688" y="-14" class="s">X=100 → 200-byte offset</text><text x="880" y="110" text-anchor="end" class="s">seam at 256</text>
+    <g transform="translate(0 155)">
+      <text x="0" y="0" class="a">memory row N+1 with HVEN</text>
+      <rect class="b" y="18" width="880" height="72" fill="#F1F3F4"/>
+      <rect x="688" y="19" width="191" height="70" fill="#E6F4EA"/><rect x="1" y="19" width="357" height="70" fill="#E6F4EA"/>
+      <text x="784" y="61" text-anchor="middle" class="n">bytes 456–511</text><text x="179" y="61" text-anchor="middle" class="n">bytes 256–359</text>
+      <path d="M440 -28v40" stroke="#5F6368" stroke-width="2" marker-end="url(#arrow)"/><text x="455" y="-4" class="s">row base + 256</text>
+    </g>
+    <text x="440" y="292" text-anchor="middle" class="s">Without HVEN, the next row base advances by the mode's consumed bytes instead.</text>
+  </g>
+</svg>

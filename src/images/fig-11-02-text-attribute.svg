@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" viewBox="0 0 1000 330" role="img" aria-labelledby="t d">
+  <title id="t">GIME native text attribute byte</title>
+  <desc id="d">Bits seven and six select blink and underline, bits five through three select a foreground palette register, and bits two through zero select a background palette register.</desc>
+  <rect width="1000" height="330" fill="white"/>
+  <style>text{font-family:sans-serif;fill:#202124}.h{font-size:24px;font-weight:bold}.bit{font-size:15px;fill:#5F6368}.n{font-size:17px}.a{font-size:18px;font-weight:bold}.b{stroke:#5F6368;stroke-width:2}</style>
+  <text x="500" y="40" text-anchor="middle" class="h">One byte supplies four independent attributes</text>
+  <g transform="translate(70 85)">
+    <g class="bit" text-anchor="middle"><text x="54" y="-12">7</text><text x="162" y="-12">6</text><text x="270" y="-12">5</text><text x="378" y="-12">4</text><text x="486" y="-12">3</text><text x="594" y="-12">2</text><text x="702" y="-12">1</text><text x="810" y="-12">0</text></g>
+    <rect class="b" width="108" height="72" fill="#FFF4E5"/><text x="54" y="43" text-anchor="middle" class="a">BLINK</text>
+    <rect class="b" x="108" width="108" height="72" fill="#FFF4E5"/><text x="162" y="43" text-anchor="middle" class="a">UL</text>
+    <rect class="b" x="216" width="324" height="72" fill="#E8F0FE"/><text x="378" y="34" text-anchor="middle" class="a">FOREGROUND</text><text x="378" y="57" text-anchor="middle" class="n">0–7 → palette 8–15</text>
+    <rect class="b" x="540" width="324" height="72" fill="#E6F4EA"/><text x="702" y="34" text-anchor="middle" class="a">BACKGROUND</text><text x="702" y="57" text-anchor="middle" class="n">0–7 → palette 0–7</text>
+    <path d="M54 78v45M162 78v45M378 78v45M702 78v45" stroke="#5F6368" stroke-width="2"/>
+    <text x="54" y="151" text-anchor="middle" class="n">blank glyph</text><text x="162" y="151" text-anchor="middle" class="n">row 7, 8, or 9</text><text x="378" y="151" text-anchor="middle" class="n">set pixels</text><text x="702" y="151" text-anchor="middle" class="n">clear pixels</text>
+    <text x="432" y="204" text-anchor="middle" class="bit">Attribute mode stores character, attribute, character, attribute …</text>
+  </g>
+</svg>
