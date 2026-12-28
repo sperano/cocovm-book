@@ -115,9 +115,63 @@ class ParseOutlineTest(unittest.TestCase):
         planned = bookctl.parse_outline("### 3. Title\n\ntext\n\n### Glossary\n\n**Planned:** 2 pages\n")
         self.assertEqual(planned, {"Title": None, "Glossary": 2})
 
-    def test_other_h3_headings_are_not_chapters(self):
-        planned = bookctl.parse_outline("### Sections\n\n**Planned:** 4 pages\n")
-        self.assertEqual(planned, {})
+    def test_other_h3_heading_is_not_a_chapter_and_ends_the_current_one(self):
+        planned = bookctl.parse_outline("### 1. Title\n\n### Sections\n\n**Planned:** 4 pages\n")
+        self.assertEqual(planned, {"Title": None})
+
+    def test_afterword_heading_is_a_chapter(self):
+        planned = bookctl.parse_outline("### Afterword: Building an Emulator with AI Agents\n\n**Planned:** 6 pages\n")
+        self.assertEqual(planned, {"Afterword: Building an Emulator with AI Agents": 6})
+
+
+class SplitProseAndCodeTest(unittest.TestCase):
+    def test_indented_fence_in_a_list_item_is_code(self):
+        split = bookctl.split_prose_and_code("1. Type:\n\n   ```basic\n   10 PRINT\n   ```\n\nAfter.\n")
+        self.assertEqual(split.prose, ["1. Type:", "", "", "After."])
+        self.assertEqual(split.code, ["   10 PRINT"])
+        self.assertEqual(split.infos, ["basic"])
+        self.assertFalse(split.unterminated)
+
+    def test_longer_fence_encloses_shorter_fences_and_text_after_a_fence_is_code(self):
+        split = bookctl.split_prose_and_code("````md\n```rust\nlet a;\n```\n``` not a closing fence\n````\nAfter\n")
+        self.assertEqual(split.code, ["```rust", "let a;", "```", "``` not a closing fence"])
+        self.assertEqual(split.infos, ["md"])
+        self.assertEqual(split.prose, ["After"])
+        self.assertFalse(split.unterminated)
+
+    def test_tilde_fence_is_not_closed_by_backticks(self):
+        split = bookctl.split_prose_and_code("~~~\n```\n~~~\nAfter\n")
+        self.assertEqual((split.code, split.prose, split.infos), (["```"], ["After"], [""]))
+
+    def test_unterminated_fence_is_flagged_and_swallows_the_rest(self):
+        split = bookctl.split_prose_and_code("Text\n```rust,ignore\nlet a;\n![x](images/nope.png)\n")
+        self.assertTrue(split.unterminated)
+        self.assertEqual(split.prose, ["Text"])
+        self.assertEqual(split.code, ["let a;", "![x](images/nope.png)"])
+
+
+class FenceErrorsTest(unittest.TestCase):
+    RUST_ERROR = "ch.md: a ```rust fence must be ```rust,ignore"
+
+    def test_rust_fence_is_an_error_unless_ignore_is_among_its_attributes(self):
+        compiled = ["rust", "rust, noplayground", "rust no_run", "rust,should_panic,noplayground"]
+        skipped = ["rust,ignore", "rust ignore", "rust, noplayground, ignore", "basic", "text"]
+        for info in compiled:
+            with self.subTest(info=info):
+                self.assertEqual(bookctl.fence_errors([info], "ch.md"), [self.RUST_ERROR])
+        for info in skipped:
+            with self.subTest(info=info):
+                self.assertEqual(bookctl.fence_errors([info], "ch.md"), [])
+
+    def test_fence_without_a_language_is_an_error(self):
+        self.assertEqual(
+            bookctl.fence_errors([""], "ch.md"),
+            ["ch.md: a code fence needs a language (mdbook test compiles a bare fence)"],
+        )
+
+    def test_one_error_per_offending_fence_in_order(self):
+        errors = bookctl.fence_errors(["rust", "basic", "", "rust,ignore"], "ch.md")
+        self.assertEqual(errors, [self.RUST_ERROR, "ch.md: a code fence needs a language (mdbook test compiles a bare fence)"])
 
 
 class ChapterStatsTest(unittest.TestCase):
@@ -131,11 +185,6 @@ class ChapterStatsTest(unittest.TestCase):
         self.assertEqual(stats.figures, 1)
         expected = 12 / bookctl.WORDS_PER_PAGE + 3 / bookctl.CODE_LINES_PER_PAGE + bookctl.PAGES_PER_FIGURE
         self.assertAlmostEqual(stats.pages, expected)
-
-    def test_rust_fence_without_ignore_is_an_error(self):
-        _, _, infos = bookctl.split_prose_and_code("```rust\nfn f() {}\n```\n```rust, noplayground\n```\n```rust,ignore\n```\n")
-        errors = bookctl.rust_fence_errors(infos, "ch.md")
-        self.assertEqual(errors, ["ch.md: a ```rust fence must be ```rust,ignore"])
 
 
 class BookFixture(unittest.TestCase):
@@ -199,6 +248,24 @@ class CheckTest(BookFixture):
         code, output = self.run_main("check")
         self.assertEqual(code, 1)
         self.assertIn("glossary.md: a ```rust fence must be ```rust,ignore", output)
+
+    def test_bare_fence_in_chapter_is_reported(self):
+        (self.src / "glossary.md").write_text("# G\n\n```\nfn f() {}\n```\n", encoding="utf-8")
+        code, output = self.run_main("check")
+        self.assertEqual(code, 1)
+        self.assertIn("glossary.md: a code fence needs a language (mdbook test compiles a bare fence)", output)
+
+    def test_unterminated_fence_in_chapter_is_reported(self):
+        (self.src / "glossary.md").write_text("# G\n\n```basic\n10 PRINT\n", encoding="utf-8")
+        code, output = self.run_main("check")
+        self.assertEqual(code, 1)
+        self.assertIn("glossary.md: a code fence is opened and never closed", output)
+        self.assertIn("1 problem(s)", output)
+
+    def test_image_inside_indented_fence_is_not_checked(self):
+        (self.src / "glossary.md").write_text("# G\n\n1. See:\n\n   ```md\n   ![x](images/nope.png)\n   ```\n", encoding="utf-8")
+        code, _ = self.run_main("check")
+        self.assertEqual(code, 0)
 
     def test_outline_and_summary_title_mismatch_is_reported_both_ways(self):
         outline = OUTLINE.replace("### 2. A Tour of CoCoVM", "### 2. A Tour of the Emulator")

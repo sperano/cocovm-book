@@ -42,7 +42,16 @@ OUTLINE_CHAPTER = re.compile(
 CHAPTER_NUMBER = re.compile(r"^\d+\. ")
 PLANNED_PAGES = re.compile(r"\*\*Planned:\*\* (?P<pages>\d+) pages")
 IMAGE_LINK = re.compile(r"!\[[^\]]*\]\((?P<path>[^)\s]+)[^)]*\)")
-FENCE = re.compile(r"^```(?P<info>.*)$")
+# A code fence may be indented (inside a list item) and may be longer than
+# three characters; its closing fence repeats the same character at least as
+# many times, with nothing after it.
+FENCE = re.compile(r"^\s*(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
+# rustdoc separates the attributes of a fence's info string on commas and whitespace.
+FENCE_ATTRIBUTE_SEPARATOR = re.compile(r"[,\s]+")
+RUST_LANGUAGE = "rust"
+# The only attribute that keeps `mdbook test` from compiling a Rust fence:
+# `noplayground` and `no_run` do not.
+RUSTDOC_IGNORE = "ignore"
 WORD = re.compile(r"\w")
 
 
@@ -53,6 +62,18 @@ class Entry:
     title: str
     path: str | None
     numbered: bool
+
+
+@dataclass(frozen=True)
+class ChapterText:
+    """A chapter file split at its code fences."""
+
+    prose: list[str]
+    code: list[str]
+    # The info string of each fence, in order.
+    infos: list[str]
+    # A fence is still open at the end of the file.
+    unterminated: bool
 
 
 @dataclass(frozen=True)
@@ -105,44 +126,59 @@ def parse_outline(text: str) -> dict[str, int | None]:
     return planned
 
 
-def split_prose_and_code(text: str) -> tuple[list[str], list[str], list[str]]:
-    """(prose lines, code lines, fence info strings) of a chapter file."""
+def closes_fence(opening: str, fence: re.Match) -> bool:
+    """The line closes the open fence: same character, at least as long, nothing after it."""
+    closing = fence.group("fence")
+    return closing[0] == opening[0] and len(closing) >= len(opening) and not fence.group("info").strip()
+
+
+def split_prose_and_code(text: str) -> ChapterText:
+    """The chapter file split at its code fences; see ChapterText."""
     prose: list[str] = []
     code: list[str] = []
     infos: list[str] = []
-    in_code = False
+    opening: str | None = None
     for line in text.splitlines():
         fence = FENCE.match(line)
         if fence is not None:
-            if not in_code:
+            if opening is None:
+                opening = fence.group("fence")
                 infos.append(fence.group("info").strip())
-            in_code = not in_code
-            continue
-        (code if in_code else prose).append(line)
-    return prose, code, infos
+                continue
+            if closes_fence(opening, fence):
+                opening = None
+                continue
+        (code if opening is not None else prose).append(line)
+    return ChapterText(prose, code, infos, opening is not None)
 
 
 def chapter_stats(text: str) -> ChapterStats:
-    prose, code, _ = split_prose_and_code(text)
-    figures = sum(len(IMAGE_LINK.findall(line)) for line in prose)
+    split = split_prose_and_code(text)
+    figures = sum(len(IMAGE_LINK.findall(line)) for line in split.prose)
     # Image links are figures, not prose: drop them before counting words.
-    words = sum(1 for line in prose for token in IMAGE_LINK.sub("", line).split() if WORD.search(token))
-    return ChapterStats(words, len(code), figures)
+    words = sum(1 for line in split.prose for token in IMAGE_LINK.sub("", line).split() if WORD.search(token))
+    return ChapterStats(words, len(split.code), figures)
 
 
-def rust_fence_errors(infos: list[str], name: str) -> list[str]:
-    """A ```rust fence that mdbook test would compile is an error."""
+def fence_errors(infos: list[str], name: str) -> list[str]:
+    """A fence that `mdbook test` would compile is an error.
+
+    rustdoc compiles every ```rust fence whose attributes lack `ignore` and
+    every fence with no language at all.
+    """
     errors = []
     for info in infos:
-        flags = [part.strip() for part in info.split(",")]
-        if flags[0] == "rust" and not {"ignore", "noplayground"} & set(flags[1:]):
+        attributes = [part for part in FENCE_ATTRIBUTE_SEPARATOR.split(info) if part]
+        if not attributes:
+            errors.append(f"{name}: a code fence needs a language (mdbook test compiles a bare fence)")
+        elif attributes[0] == RUST_LANGUAGE and RUSTDOC_IGNORE not in attributes[1:]:
             errors.append(f"{name}: a ```rust fence must be ```rust,ignore")
     return errors
 
 
-def image_errors(text: str, chapter: Path, src: Path) -> list[str]:
+def image_errors(prose: list[str], chapter: Path, src: Path) -> list[str]:
     errors = []
-    for line in split_prose_and_code(text)[0]:
+    for line in prose:
         for link in IMAGE_LINK.findall(line):
             if "://" in link:
                 continue
@@ -189,9 +225,11 @@ def check_chapters(entries: list[Entry], src: Path) -> list[str]:
         if entry.path is None or not (src / entry.path).is_file():
             continue
         chapter = src / entry.path
-        text = chapter.read_text(encoding="utf-8")
-        errors.extend(rust_fence_errors(split_prose_and_code(text)[2], entry.path))
-        errors.extend(image_errors(text, chapter, src))
+        split = split_prose_and_code(chapter.read_text(encoding="utf-8"))
+        if split.unterminated:
+            errors.append(f"{entry.path}: a code fence is opened and never closed")
+        errors.extend(fence_errors(split.infos, entry.path))
+        errors.extend(image_errors(split.prose, chapter, src))
     return errors
 
 

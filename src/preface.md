@@ -66,7 +66,7 @@ The book has eight parts, and they build on one another in roughly the
 order the emulator itself was built.
 
 **Part I, Orientation**, introduces the Color Computer family, takes you on
-a tour of CoCoVM, and lays out the architecture of the emulator: three
+a tour of CoCoVM, and lays out the architecture of the emulator: five
 crates, two load-bearing abstractions, and a scanline-driven clock.
 
 **Part II, The Processor**, covers the MC6809: its programmer's model, the
@@ -116,10 +116,10 @@ Chapters 2, 21 and 24.
 
 The following typographical conventions are used:
 
-*Italic* marks a new term where it is defined, a file name, or emphasis.
+*Italic* marks a new term where it is defined, or emphasis.
 
 `Constant width` marks code, identifiers, register names in listings,
-commands, and anything you type.
+commands, file names, and anything you type.
 
 **Bold** marks a label in the user interface you click or choose.
 

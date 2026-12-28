@@ -1570,7 +1570,7 @@ chapter that introduces each.
 | Back matter | Afterword, Appendices A–E, Glossary | 36 |
 | **Total** | | **388** |
 
-The index is produced by the PDF build and is not budgeted.
+The PDF build produces no index yet; if one is added, it is not budgeted.
 
 ## Production plan
 
