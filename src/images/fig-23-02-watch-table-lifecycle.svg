@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">Watch table life cycle around a debugger run</title>
+  <desc id="desc">Configured watchpoints are filtered into an enabled-only table. An empty table becomes None and takes the fast path. A nonempty table is installed for one run, records the first matching guest access, reports the stop, and is then removed.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5F6368"/>
+    </marker>
+    <style>
+      .box { stroke: #5F6368; stroke-width: 2; rx: 12; ry: 12; }
+      .line { stroke: #5F6368; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #5F6368; stroke-width: 2; stroke-dasharray: 8 7; fill: none; marker-end: url(#arrow); }
+      .title { font: 700 21px sans-serif; fill: #202124; }
+      .text { font: 17px sans-serif; fill: #202124; }
+      .small { font: 15px sans-serif; fill: #5F6368; }
+    </style>
+  </defs>
+
+  <rect class="box" x="30" y="55" width="225" height="120" fill="#E8F0FE"/>
+  <text class="title" x="142" y="91" text-anchor="middle">Debugger map</text>
+  <text class="text" x="142" y="123" text-anchor="middle">enabled and disabled</text>
+  <text class="text" x="142" y="149" text-anchor="middle">watchpoints + hit counts</text>
+
+  <path class="line" d="M255 115 H330"/>
+  <text class="small" x="292" y="101" text-anchor="middle">filter</text>
+
+  <rect class="box" x="330" y="55" width="225" height="120" fill="#E6F4EA"/>
+  <text class="title" x="442" y="91" text-anchor="middle">WatchTable</text>
+  <text class="text" x="442" y="123" text-anchor="middle">enabled addresses</text>
+  <text class="text" x="442" y="149" text-anchor="middle">and R/W directions only</text>
+
+  <path class="dash" d="M405 175 V250 H285"/>
+  <text class="small" x="350" y="235" text-anchor="middle">empty</text>
+  <rect class="box" x="75" y="250" width="210" height="105" fill="#F1F3F4"/>
+  <text class="title" x="180" y="287" text-anchor="middle">None</text>
+  <text class="text" x="180" y="319" text-anchor="middle">one Option check;</text>
+  <text class="text" x="180" y="343" text-anchor="middle">no map lookup</text>
+
+  <path class="line" d="M555 115 H640"/>
+  <text class="small" x="597" y="101" text-anchor="middle">nonempty</text>
+  <rect class="box" x="640" y="55" width="225" height="120" fill="#FFF4E5"/>
+  <text class="title" x="752" y="91" text-anchor="middle">Installed on bus</text>
+  <text class="text" x="752" y="123" text-anchor="middle">for this run only</text>
+  <text class="small" x="752" y="149" text-anchor="middle">clear hit before each CPU unit</text>
+
+  <path class="line" d="M865 115 H945"/>
+  <rect class="box" x="945" y="55" width="225" height="120" fill="#E8F0FE"/>
+  <text class="title" x="1057" y="91" text-anchor="middle">Guest access</text>
+  <text class="text" x="1057" y="123" text-anchor="middle">match address + direction</text>
+  <text class="small" x="1057" y="149" text-anchor="middle">keep first hit in the CPU unit</text>
+
+  <path class="line" d="M1057 175 V270"/>
+  <rect class="box" x="890" y="270" width="280" height="105" fill="#E6F4EA"/>
+  <text class="title" x="1030" y="307" text-anchor="middle">Stop after instruction</text>
+  <text class="text" x="1030" y="339" text-anchor="middle">increment hit count and report</text>
+
+  <path class="line" d="M890 322 H695"/>
+  <rect class="box" x="430" y="270" width="265" height="105" fill="#F1F3F4"/>
+  <text class="title" x="562" y="307" text-anchor="middle">Uninstall table</text>
+  <text class="text" x="562" y="339" text-anchor="middle">watch and hit return to None</text>
+
+  <path class="dash" d="M562 375 V440 H142 V175"/>
+  <text class="small" x="350" y="430" text-anchor="middle">next run rebuilds from current debugger state</text>
+</svg>
