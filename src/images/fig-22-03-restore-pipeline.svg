@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-labelledby="title desc">
+  <title id="title">The save-state restore pipeline</title>
+  <desc id="desc">Restore proceeds through decode, identity derivation, shape validation, media attachment, dependent validation, core repair, and frontend rebinding.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#5F6368"/>
+    </marker>
+  </defs>
+  <rect width="960" height="420" fill="#FFFFFF"/>
+  <text x="480" y="40" font-family="sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#202124">From bytes to a runnable machine</text>
+  <g font-family="sans-serif" text-anchor="middle" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <rect x="45" y="82" width="190" height="72" rx="9" fill="#F1F3F4"/>
+    <rect x="275" y="82" width="190" height="72" rx="9" fill="#E8F0FE"/>
+    <rect x="505" y="82" width="190" height="72" rx="9" fill="#E8F0FE"/>
+    <rect x="735" y="82" width="180" height="72" rx="9" fill="#E6F4EA"/>
+    <rect x="735" y="250" width="180" height="72" rx="9" fill="#E8F0FE"/>
+    <rect x="505" y="250" width="190" height="72" rx="9" fill="#E6F4EA"/>
+    <rect x="275" y="250" width="190" height="72" rx="9" fill="#FFF4E5"/>
+    <rect x="45" y="250" width="190" height="72" rx="9" fill="#FFF4E5"/>
+  </g>
+  <g font-family="sans-serif" font-size="16" text-anchor="middle" fill="#202124">
+    <text x="140" y="112" font-weight="700">1 · Decode</text><text x="140" y="136">header, gzip, CBOR</text>
+    <text x="370" y="112" font-weight="700">2 · Derive identity</text><text x="370" y="136">config owns variant</text>
+    <text x="600" y="112" font-weight="700">3 · Validate shape</text><text x="600" y="136">RAM, carts, scheduler</text>
+    <text x="825" y="112" font-weight="700">4 · Attach media</text><text x="825" y="136">collect missing files</text>
+    <text x="825" y="280" font-weight="700">5 · Validate transfer</text><text x="825" y="304">against disk geometry</text>
+    <text x="600" y="280" font-weight="700">6 · Repair core</text><text x="600" y="304">after_restore</text>
+    <text x="370" y="280" font-weight="700">7 · Rebind host</text><text x="370" y="304">clocks, endpoints, UI</text>
+    <text x="140" y="280" font-weight="700">8 · Report notes</text><text x="140" y="304">toast degraded state</text>
+  </g>
+  <g stroke="#5F6368" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M235 118 H265"/>
+    <path d="M465 118 H495"/>
+    <path d="M695 118 H725"/>
+    <path d="M825 154 V240"/>
+    <path d="M735 286 H705"/>
+    <path d="M505 286 H475"/>
+    <path d="M275 286 H245"/>
+  </g>
+  <text x="480" y="376" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#5F6368">No emulated instruction runs until every required stage succeeds</text>
+</svg>
