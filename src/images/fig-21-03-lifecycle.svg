@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">CoCoVM machine lifecycle and filesystem effects</title>
+  <desc id="desc">Powered Off starts into Running. Running suspends by writing a thumbnail and checkpoint. Suspended resumes only after restoring and deleting the checkpoint, or powers off by deleting it. Running powers off by flushing media and dropping the VM.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker><style>.state{stroke:#5F6368;stroke-width:2.5;rx:18}.wire{stroke:#5F6368;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.h{font:700 21px sans-serif;fill:#202124}.t{font:700 19px sans-serif;fill:#202124;text-anchor:middle}.s{font:14px sans-serif;fill:#5F6368;text-anchor:middle}.label{font:15px sans-serif;fill:#202124;text-anchor:middle}</style></defs>
+  <rect width="1200" height="650" fill="#fff"/><text class="h" x="45" y="42">The checkpoint file is the durable Suspended state</text>
+  <rect class="state" x="55" y="235" width="270" height="120" fill="#F1F3F4"/><text class="t" x="190" y="278">Powered Off</text><text class="s" x="190" y="307">no live VM</text><text class="s" x="190" y="330">no suspend checkpoint</text>
+  <rect class="state" x="465" y="235" width="270" height="120" fill="#E6F4EA"/><text class="t" x="600" y="278">Running</text><text class="s" x="600" y="307">live VM</text><text class="s" x="600" y="330">checkpoint absent</text>
+  <rect class="state" x="875" y="235" width="270" height="120" fill="#E8F0FE"/><text class="t" x="1010" y="278">Suspended</text><text class="s" x="1010" y="307">paused or closed VM</text><text class="s" x="1010" y="330">suspended.ccstate exists</text>
+  <path class="wire" d="M325 275 H465"/><text class="label" x="395" y="250">Start</text><text class="s" x="395" y="300">launch saved definition</text><text class="s" x="395" y="320">increment starts</text>
+  <path class="wire" d="M735 275 H875"/><text class="label" x="805" y="220">Suspend</text><text class="s" x="805" y="243">write thumbnail.png</text><text class="s" x="805" y="263">write checkpoint, then pause</text>
+  <path class="wire" d="M875 335 H735"/><text class="label" x="805" y="390">Resume</text><text class="s" x="805" y="413">restore if cold</text><text class="s" x="805" y="433">delete checkpoint before Running</text>
+  <path class="wire" d="M485 355 C430 500 350 500 290 355"/><text class="label" x="390" y="510">Stop</text><text class="s" x="390" y="533">fold runtime · flush media · drop VM</text>
+  <path class="wire" d="M945 355 C840 565 430 565 260 355"/><text class="label" x="645" y="585">Stop while suspended</text><text class="s" x="645" y="608">discard checkpoint and preview; failure stays Suspended</text>
+  <rect x="430" y="85" width="340" height="65" rx="10" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text class="label" x="600" y="112">Pause is not a lifecycle state</text><text class="s" x="600" y="136">a debugger-paused VM still reads Running</text>
+</svg>

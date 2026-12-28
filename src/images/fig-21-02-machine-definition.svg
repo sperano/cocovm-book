@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">An annotated CoCoVM machine definition</title>
+  <desc id="desc">A TOML machine definition is divided into identity, hardware, media, DriveWire, peripherals, ports, user interface, and statistics. Relative paths resolve under the machine data folder, while runtime state is absent.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker><style>.panel{stroke:#5F6368;stroke-width:2;rx:10}.wire{stroke:#5F6368;stroke-width:2;fill:none;marker-end:url(#arrow)}.h{font:700 21px sans-serif;fill:#202124}.mono{font:15px monospace;fill:#202124}.t{font:15px sans-serif;fill:#202124}.s{font:13px sans-serif;fill:#5F6368}</style></defs>
+  <rect width="1200" height="720" fill="#fff"/><text class="h" x="45" y="40">The file describes a machine, not a running session</text>
+  <rect class="panel" x="45" y="70" width="530" height="610" fill="#F1F3F4"/>
+  <text class="mono" x="75" y="110">schema = 1</text><text class="mono" x="75" y="136">name = "CoCo 3 Disk BASIC"</text><text class="mono" x="75" y="162">created = "2026-12-28"</text>
+  <text class="mono" x="75" y="208">[hardware]</text><text class="mono" x="75" y="234">variant = "coco3" · ram = "512k"</text><text class="mono" x="75" y="260">video = "ntsc" · display = "rgb"</text>
+  <text class="mono" x="75" y="306">[media]</text><text class="mono" x="75" y="332">disk0 = "disk0.dsk"</text>
+  <text class="mono" x="75" y="378">[drivewire]</text><text class="mono" x="75" y="404">enabled = false</text>
+  <text class="mono" x="75" y="450">[peripherals.cartridge]</text><text class="mono" x="75" y="476">kind = "fd502" · dos_rom = "disk-basic"</text>
+  <text class="mono" x="75" y="522">[ports]</text><text class="mono" x="75" y="548"># optional serial destination</text>
+  <text class="mono" x="75" y="594">[ui]</text><text class="mono" x="75" y="620">kb_mode = "positional"</text>
+  <text class="mono" x="75" y="656">[stats]  runtime_secs = 0 · starts = 0</text>
+  <path class="wire" d="M575 135 H650"/><rect class="panel" x="650" y="86" width="505" height="102" fill="#E8F0FE"/><text class="t" x="680" y="120">Identity and schema</text><text class="s" x="680" y="147">The file stem is the stable slug. Schema changes can fail;</text><text class="s" x="680" y="168">unknown keys warn and survive the next save.</text>
+  <path class="wire" d="M575 236 H650"/><rect class="panel" x="650" y="208" width="505" height="90" fill="#E6F4EA"/><text class="t" x="680" y="241">Cold hardware</text><text class="s" x="680" y="268">Converted into MachineConfig and validated before boot.</text>
+  <path class="wire" d="M575 330 H650"/><rect class="panel" x="650" y="318" width="505" height="90" fill="#FFF4E5"/><text class="t" x="680" y="351">Host files</text><text class="s" x="680" y="378">Relative paths resolve under data/machines/&lt;slug&gt;/.</text>
+  <path class="wire" d="M575 466 H650"/><rect class="panel" x="650" y="428" width="505" height="100" fill="#E8F0FE"/><text class="t" x="680" y="461">Attached devices and services</text><text class="s" x="680" y="488">Cross-checks reject combinations that would contend for</text><text class="s" x="680" y="509">the same hardware address or require another model.</text>
+  <path class="wire" d="M575 614 H650"/><rect class="panel" x="650" y="548" width="505" height="110" fill="#E6F4EA"/><text class="t" x="680" y="581">Preferences and durable counters</text><text class="s" x="680" y="608">No Powered Off, Running, or Suspended field appears here.</text><text class="s" x="680" y="629">The suspend checkpoint is the persistent state marker.</text>
+</svg>
