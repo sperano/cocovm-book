@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390" role="img" aria-labelledby="title desc">
+  <title id="title">SP0256 speech synthesis pipeline</title>
+  <desc id="desc">An allophone address enters a bit-addressed ROM microsequencer. Decoded amplitude, period, and coefficients drive voiced or noise excitation through six lattice stages to produce 10 kHz samples and interpolated output.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker><style>.box{stroke:#5F6368;stroke-width:2;rx:10}.wire{stroke:#5F6368;stroke-width:2.3;fill:none;marker-end:url(#arrow)}.t{font:17px sans-serif;fill:#202124;text-anchor:middle}.s{font:14px sans-serif;fill:#5F6368;text-anchor:middle}</style></defs>
+  <rect width="960" height="390" fill="#fff"/>
+  <rect class="box" x="30" y="125" width="130" height="105" fill="#F1F3F4"/><text class="t" x="95" y="163">Allophone</text><text class="t" x="95" y="188">address</text><text class="s" x="95" y="214">0–63</text>
+  <rect class="box" x="210" y="95" width="175" height="165" fill="#E8F0FE"/><text class="t" x="297" y="132">2 KiB AL2 ROM</text><text class="s" x="297" y="164">jump table</text><text class="s" x="297" y="187">bit-packed operands</text><text class="s" x="297" y="220">microsequencer</text><text class="s" x="297" y="243">JMP / JSR / RTS</text>
+  <rect class="box" x="435" y="95" width="175" height="165" fill="#E6F4EA"/><text class="t" x="522" y="132">Filter registers</text><text class="s" x="522" y="164">amplitude</text><text class="s" x="522" y="187">pitch period</text><text class="s" x="522" y="210">repeat / interpolation</text><text class="s" x="522" y="233">12 coefficients</text>
+  <rect class="box" x="660" y="45" width="150" height="105" fill="#FFF4E5"/><text class="t" x="735" y="83">Excitation</text><text class="s" x="735" y="112">impulse or</text><text class="s" x="735" y="133">15-bit noise</text>
+  <rect class="box" x="660" y="205" width="150" height="105" fill="#FFF4E5"/><text class="t" x="735" y="243">Lattice filter</text><text class="s" x="735" y="272">6 stages</text><text class="s" x="735" y="293">12 poles</text>
+  <rect class="box" x="855" y="125" width="85" height="105" fill="#F1F3F4"/><text class="t" x="897" y="162">10 kHz</text><text class="s" x="897" y="190">sample</text><text class="s" x="897" y="212">+ lerp</text>
+  <path class="wire" d="M160 177 H210"/><path class="wire" d="M385 177 H435"/><path class="wire" d="M610 145 H660"/><path class="wire" d="M735 150 V205"/><path class="wire" d="M810 257 H835 V177 H855"/>
+  <path class="wire" d="M610 225 H640 V257 H660"/><text class="s" x="523" y="335">A new parameter block is fetched when the repeat count expires.</text>
+</svg>

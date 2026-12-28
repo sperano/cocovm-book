@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
+  <title id="title">TMS7040 cycle-budget scheduling</title>
+  <desc id="desc">A machine time slice adds CoCo E-cycles to a saved budget. Whole TMS7040 reset, interrupt, or instruction steps consume it until the budget is zero or negative, and the resulting debt carries to the next slice.</desc>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker><style>.box{stroke:#5F6368;stroke-width:2;rx:10}.wire{stroke:#5F6368;stroke-width:2.4;fill:none;marker-end:url(#arrow)}.loop{stroke:#5F6368;stroke-width:2.2;fill:none;stroke-dasharray:7 5;marker-end:url(#arrow)}.t{font:18px sans-serif;fill:#202124;text-anchor:middle}.s{font:15px sans-serif;fill:#5F6368;text-anchor:middle}</style></defs>
+  <rect width="960" height="400" fill="#fff"/>
+  <rect class="box" x="35" y="120" width="190" height="105" fill="#E8F0FE"/><text class="t" x="130" y="158">Machine slice</text><text class="s" x="130" y="187">grant N E-cycles</text><text class="s" x="130" y="210">budget += N</text>
+  <rect class="box" x="300" y="120" width="190" height="105" fill="#E6F4EA"/><text class="t" x="395" y="158">TMS7040 step</text><text class="s" x="395" y="187">one instruction,</text><text class="s" x="395" y="210">interrupt, or reset</text>
+  <rect class="box" x="565" y="120" width="165" height="105" fill="#FFF4E5"/><text class="t" x="647" y="158">Charge cycles</text><text class="s" x="647" y="187">budget -= cost</text><text class="s" x="647" y="210">sync INT1/INT3</text>
+  <rect class="box" x="805" y="120" width="120" height="105" fill="#F1F3F4"/><text class="t" x="865" y="158">Carry debt</text><text class="s" x="865" y="187">budget ≤ 0</text><text class="s" x="865" y="210">save value</text>
+  <path class="wire" d="M225 172 H300"/><path class="wire" d="M490 172 H565"/><path class="wire" d="M730 172 H805"/>
+  <path class="loop" d="M647 225 V310 H395 V225"/><text class="s" x="520" y="340">while budget &gt; 0, run another complete step</text>
+  <path class="loop" d="M865 120 V62 H130 V120"/><text class="s" x="500" y="48">next machine slice adds time to the saved balance</text>
+</svg>
