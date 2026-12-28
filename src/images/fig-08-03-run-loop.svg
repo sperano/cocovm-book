@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="560" viewBox="0 0 940 560" role="img" aria-labelledby="title desc">
+  <title id="title">Resumable run-loop states</title>
+  <desc id="desc">The machine samples a line budget, runs one instruction or halt cycle, performs the line trailer when spent, and reports field completion.</desc>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker></defs>
+  <rect width="940" height="560" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" text-anchor="middle" stroke="#5F6368" stroke-width="2">
+    <rect x="330" y="30" width="280" height="65" rx="12" fill="#E8F0FE"/><text x="470" y="68" stroke="none" font-size="18">Sample budget at line start</text>
+    <path d="M470 95 V135" fill="none" marker-end="url(#a)"/>
+    <rect x="330" y="135" width="280" height="70" rx="12" fill="#E6F4EA"/><text x="470" y="165" stroke="none" font-size="18">Run one CPU unit</text><text x="470" y="188" stroke="none" font-size="15">instruction or one HALT* cycle</text>
+    <path d="M470 205 V242" fill="none" marker-end="url(#a)"/>
+    <path d="M470 242 L610 300 L470 358 L330 300 Z" fill="#FFF4E5"/><text x="470" y="295" stroke="none" font-size="17">spent ≥ budget?</text>
+    <path d="M330 300 H175 V170 H320" fill="none" marker-end="url(#a)"/><text x="222" y="286" stroke="none" font-size="15">no: return event</text>
+    <path d="M470 358 V395" fill="none" marker-end="url(#a)"/><text x="500" y="382" stroke="none" font-size="15">yes</text>
+    <rect x="270" y="395" width="400" height="70" rx="12" fill="#F1F3F4"/><text x="470" y="425" stroke="none" font-size="18">Line trailer</text><text x="470" y="449" stroke="none" font-size="15">sync → render → audio → timer → increment</text>
+    <path d="M670 430 H795 V300 H620" fill="none" marker-end="url(#a)"/><text x="765" y="415" stroke="none" font-size="15">more lines</text>
+    <path d="M470 465 V510" fill="none" marker-end="url(#a)"/>
+    <rect x="330" y="510" width="280" height="40" rx="12" fill="#E8F0FE"/><text x="470" y="536" stroke="none" font-size="17">wrap line; field complete</text>
+    <rect x="25" y="35" width="225" height="90" rx="10" fill="#F1F3F4"/><text x="137" y="66" stroke="none" font-size="16" font-weight="bold">Persistent state</text><text x="137" y="91" stroke="none" font-size="14">line · spent · budget</text><text x="137" y="112" stroke="none" font-size="14">survives every return</text>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="390" viewBox="0 0 920 390" role="img" aria-labelledby="title desc">
+  <title id="title">GIME timer clocks and underflow</title>
+  <desc id="desc">TINS selects either the fixed 3.58 megahertz clock or one scanline tick to drive a reloadable 12-bit counter.</desc>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker></defs>
+  <rect width="920" height="390" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" text-anchor="middle">
+    <rect x="30" y="45" width="225" height="80" rx="12" fill="#E6F4EA" stroke="#5F6368" stroke-width="2"/><text x="142" y="78" font-size="18" font-weight="bold">TINS = 1</text><text x="142" y="104" font-size="16">3.579545 MHz fixed clock</text>
+    <rect x="30" y="245" width="225" height="80" rx="12" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/><text x="142" y="278" font-size="18" font-weight="bold">TINS = 0</text><text x="142" y="304" font-size="16">one tick per scanline</text>
+    <path d="M255 85 H330 V155 H375 M255 285 H330 V215 H375" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M375 145 L465 185 L375 225 L285 185 Z" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="375" y="191" font-size="18">TINS</text>
+    <path d="M465 185 H535" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+    <rect x="535" y="125" width="190" height="120" rx="12" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/><text x="630" y="158" font-size="18" font-weight="bold">12-bit countdown</text><text x="630" y="186" font-size="15">zero inhibits</text><text x="630" y="212" font-size="15">nonzero reload = value + 2</text>
+    <path d="M725 185 H790" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+    <rect x="790" y="115" width="105" height="140" rx="12" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="842" y="148" font-size="17" font-weight="bold">Underflow</text><text x="842" y="180" font-size="15">raise TMR</text><text x="842" y="207" font-size="15">toggle blink</text><text x="842" y="234" font-size="15">reload</text>
+    <path d="M842 255 V345 H630 V250" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+  </g>
+</svg>

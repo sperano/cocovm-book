@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="470" viewBox="0 0 920 470" role="img" aria-labelledby="title desc">
+  <title id="title">One modeled NTSC field</title>
+  <desc id="desc">A 262-line field showing visible and active rows plus separate field-sync edges for CoCo 1 and 2 and CoCo 3.</desc>
+  <rect width="920" height="470" fill="white"/>
+  <g font-family="sans-serif" fill="#202124">
+    <text x="40" y="38" font-size="22" font-weight="bold">NTSC field: lines 0–261</text>
+    <rect x="100" y="65" width="250" height="340" rx="8" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/>
+    <rect x="100" y="65" width="250" height="311" fill="#E8F0FE"/>
+    <rect x="100" y="97" width="250" height="249" fill="#E6F4EA"/>
+    <text x="225" y="220" text-anchor="middle" font-size="18" font-weight="bold">Active body</text><text x="225" y="246" text-anchor="middle" font-size="16">canvas rows 25–216</text>
+    <text x="365" y="72" font-size="15">line 0</text><text x="365" y="102" font-size="15">line 25</text>
+    <text x="365" y="350" font-size="15">line 216</text><text x="365" y="380" font-size="15">line 239</text><text x="365" y="410" font-size="15">line 261 / wrap</text>
+    <text x="100" y="435" font-size="15" fill="#5F6368">Blue: 240-row canvas · Green: default 192-row body</text>
+    <line x1="505" y1="346" x2="850" y2="346" stroke="#5F6368" stroke-width="2"/><circle cx="525" cy="346" r="6" fill="#FFF4E5" stroke="#5F6368"/>
+    <text x="505" y="330" font-size="17" font-weight="bold">CoCo 1/2 FS falls: line 216</text>
+    <line x1="505" y1="382" x2="850" y2="382" stroke="#5F6368" stroke-width="2"/><circle cx="700" cy="382" r="6" fill="#FFF4E5" stroke="#5F6368"/>
+    <text x="505" y="369" font-size="17" font-weight="bold">CoCo 3 FS falls: line 244</text>
+    <line x1="505" y1="416" x2="850" y2="416" stroke="#5F6368" stroke-width="2"/><circle cx="760" cy="416" r="6" fill="#E8F0FE" stroke="#5F6368"/>
+    <text x="505" y="405" font-size="17" font-weight="bold">FS rises: line 248</text>
+    <rect x="505" y="75" width="345" height="150" rx="12" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/>
+    <text x="525" y="110" font-size="18" font-weight="bold">PAL caution</text>
+    <text x="525" y="140" font-size="16">312 lines at 50 fields/s are modeled.</text>
+    <text x="525" y="168" font-size="16">Both sync edges currently use line 311.</text>
+    <text x="525" y="196" font-size="16" font-weight="bold">Those edge positions are unverified.</text>
+  </g>
+</svg>

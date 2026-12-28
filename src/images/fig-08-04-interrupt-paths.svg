@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="530" viewBox="0 0 960 530" role="img" aria-labelledby="title desc">
+  <title id="title">CoCo interrupt paths</title>
+  <desc id="desc">Sync and peripheral sources pass through PIA or GIME latches and converge on the CPU IRQ and FIRQ inputs.</desc>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker></defs>
+  <rect width="960" height="530" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" text-anchor="middle">
+    <rect x="25" y="35" width="205" height="75" rx="10" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/><text x="127" y="68" font-size="17">hsync → PIA0 CA1</text><text x="127" y="92" font-size="15">field sync → CB1</text>
+    <rect x="25" y="140" width="205" height="75" rx="10" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/><text x="127" y="173" font-size="17">Cartridge CART*</text><text x="127" y="197" font-size="15">→ PIA1 CB1</text>
+    <rect x="25" y="270" width="205" height="160" rx="10" fill="#E6F4EA" stroke="#5F6368" stroke-width="2"/><text x="127" y="305" font-size="17" font-weight="bold">GIME sources</text><text x="127" y="333" font-size="15">TMR · HBORD · VBORD</text><text x="127" y="359" font-size="15">EI2 · EI1 · EI0</text><text x="127" y="397" font-size="14">separate IRQENR /</text><text x="127" y="418" font-size="14">FIRQENR enables</text>
+    <rect x="310" y="35" width="220" height="75" rx="10" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="420" y="68" font-size="17" font-weight="bold">PIA0 flags + enable</text><text x="420" y="92" font-size="15">legacy IRQ output</text>
+    <rect x="310" y="140" width="220" height="75" rx="10" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="420" y="173" font-size="17" font-weight="bold">PIA1 flags + enable</text><text x="420" y="197" font-size="15">legacy FIRQ output</text>
+    <rect x="310" y="275" width="220" height="70" rx="10" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="420" y="306" font-size="17">IRQ pending + IEN</text><text x="420" y="329" font-size="15">GIME IRQ output</text>
+    <rect x="310" y="375" width="220" height="70" rx="10" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="420" y="406" font-size="17">FIRQ pending + FEN</text><text x="420" y="429" font-size="15">GIME FIRQ output</text>
+    <path d="M230 72 H310 M230 177 H310 M230 350 H270 V310 H310 M230 350 H270 V410 H310" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+    <circle cx="650" cy="170" r="40" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/><text x="650" y="176" font-size="19" font-weight="bold">OR</text>
+    <circle cx="650" cy="370" r="40" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/><text x="650" y="376" font-size="19" font-weight="bold">OR</text>
+    <path d="M530 72 H590 V150 H612 M530 310 H590 V190 H612 M530 177 H570 V350 H612 M530 410 H590 V390 H612" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M690 170 H780 M690 370 H780" fill="none" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+    <rect x="780" y="130" width="150" height="80" rx="12" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/><text x="855" y="165" font-size="20" font-weight="bold">CPU IRQ</text><text x="855" y="190" font-size="14">active request</text>
+    <rect x="780" y="330" width="150" height="80" rx="12" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/><text x="855" y="365" font-size="20" font-weight="bold">CPU FIRQ</text><text x="855" y="390" font-size="14">active request</text>
+  </g>
+</svg>
