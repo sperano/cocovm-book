@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" role="img" aria-labelledby="t d">
+  <title id="t">CoCo keyboard matrix</title><desc id="d">Seven PIA0 port A row senses cross eight PIA0 port B column strobes, with the key at each intersection.</desc>
+  <rect width="1000" height="500" fill="white"/><style>text{font-family:sans-serif;fill:#202124}.h{font-size:21px;font-weight:bold}.n{font-size:14px}.s{font-size:12px;fill:#5F6368}.row{fill:#E8F0FE}.alt{fill:#F1F3F4}.grid{stroke:#5F6368;stroke-width:1;fill:none}</style>
+  <text x="520" y="30" text-anchor="middle" class="h">PIA0 keyboard matrix · active low</text><text x="520" y="55" text-anchor="middle" class="s">PB column driven low → held key pulls its PA row low</text>
+  <g transform="translate(125 75)"><rect class="grid" width="800" height="350"/>
+    <g class="row"><rect width="800" height="50"/><rect y="100" width="800" height="50"/><rect y="200" width="800" height="50"/><rect y="300" width="800" height="50"/></g>
+    <g class="alt"><rect y="50" width="800" height="50"/><rect y="150" width="800" height="50"/><rect y="250" width="800" height="50"/></g>
+    <g class="grid"><path d="M100 0v350M200 0v350M300 0v350M400 0v350M500 0v350M600 0v350M700 0v350M0 50h800M0 100h800M0 150h800M0 200h800M0 250h800M0 300h800"/></g>
+    <g class="n" text-anchor="middle"><text x="50" y="30">@</text><text x="150" y="30">A</text><text x="250" y="30">B</text><text x="350" y="30">C</text><text x="450" y="30">D</text><text x="550" y="30">E</text><text x="650" y="30">F</text><text x="750" y="30">G</text>
+    <text x="50" y="80">H</text><text x="150" y="80">I</text><text x="250" y="80">J</text><text x="350" y="80">K</text><text x="450" y="80">L</text><text x="550" y="80">M</text><text x="650" y="80">N</text><text x="750" y="80">O</text>
+    <text x="50" y="130">P</text><text x="150" y="130">Q</text><text x="250" y="130">R</text><text x="350" y="130">S</text><text x="450" y="130">T</text><text x="550" y="130">U</text><text x="650" y="130">V</text><text x="750" y="130">W</text>
+    <text x="50" y="180">X</text><text x="150" y="180">Y</text><text x="250" y="180">Z</text><text x="350" y="180">↑</text><text x="450" y="180">↓</text><text x="550" y="180">←</text><text x="650" y="180">→</text><text x="750" y="180">SPACE</text>
+    <text x="50" y="230">0</text><text x="150" y="230">1</text><text x="250" y="230">2</text><text x="350" y="230">3</text><text x="450" y="230">4</text><text x="550" y="230">5</text><text x="650" y="230">6</text><text x="750" y="230">7</text>
+    <text x="50" y="280">8</text><text x="150" y="280">9</text><text x="250" y="280">: *</text><text x="350" y="280">; +</text><text x="450" y="280">, &lt;</text><text x="550" y="280">- =</text><text x="650" y="280">. &gt;</text><text x="750" y="280">/ ?</text>
+    <text x="50" y="330">ENTER</text><text x="150" y="330">CLEAR</text><text x="250" y="330">BREAK</text><text x="350" y="330">ALT</text><text x="450" y="330">CTRL</text><text x="550" y="330">F1</text><text x="650" y="330">F2</text><text x="750" y="330">SHIFT</text></g>
+    <g class="s" text-anchor="middle"><text x="50" y="-10">PB0</text><text x="150" y="-10">PB1</text><text x="250" y="-10">PB2</text><text x="350" y="-10">PB3</text><text x="450" y="-10">PB4</text><text x="550" y="-10">PB5</text><text x="650" y="-10">PB6</text><text x="750" y="-10">PB7</text></g>
+    <g class="s" text-anchor="end"><text x="-15" y="30">PA0</text><text x="-15" y="80">PA1</text><text x="-15" y="130">PA2</text><text x="-15" y="180">PA3</text><text x="-15" y="230">PA4</text><text x="-15" y="280">PA5</text><text x="-15" y="330">PA6</text></g>
+  </g><text class="s" x="500" y="468" text-anchor="middle">Shifted legend follows the unshifted symbol where both share a key.</text>
+</svg>
