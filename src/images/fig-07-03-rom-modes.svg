@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="480" viewBox="0 0 920 480" role="img" aria-labelledby="title desc">
+  <title id="title">The four GIME ROM selections across the upper logical window</title>
+  <desc id="desc">Four horizontal bars compare internal and cartridge selection for MC values zero through three, with the hardwired internal vectors shown at the right.</desc>
+  <rect width="920" height="480" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <text x="218" y="48" text-anchor="middle" stroke="none" font-size="15">$8000</text>
+    <text x="498" y="48" text-anchor="middle" stroke="none" font-size="15">$C000</text>
+    <text x="770" y="48" text-anchor="middle" stroke="none" font-size="15">$FFE0</text>
+    <text x="850" y="48" text-anchor="middle" stroke="none" font-size="15">$FFFF</text>
+    <g>
+      <text x="82" y="109" text-anchor="middle" stroke="none" font-size="18">MC=00</text>
+      <rect x="140" y="75" width="360" height="58" fill="#E8F0FE"/><rect x="500" y="75" width="270" height="58" fill="#FFF4E5"/><rect x="770" y="75" width="80" height="58" fill="#E8F0FE"/>
+      <text x="320" y="110" text-anchor="middle" stroke="none">internal 16K</text><text x="635" y="110" text-anchor="middle" stroke="none">cartridge 16K</text>
+      <text x="82" y="199" text-anchor="middle" stroke="none" font-size="18">MC=01</text>
+      <rect x="140" y="165" width="360" height="58" fill="#E8F0FE"/><rect x="500" y="165" width="270" height="58" fill="#FFF4E5"/><rect x="770" y="165" width="80" height="58" fill="#E8F0FE"/>
+      <text x="320" y="200" text-anchor="middle" stroke="none">internal 16K</text><text x="635" y="200" text-anchor="middle" stroke="none">cartridge 16K</text>
+      <text x="82" y="289" text-anchor="middle" stroke="none" font-size="18">MC=10</text>
+      <rect x="140" y="255" width="630" height="58" fill="#E8F0FE"/><rect x="770" y="255" width="80" height="58" fill="#E8F0FE"/>
+      <text x="455" y="290" text-anchor="middle" stroke="none">internal 32K</text>
+      <text x="82" y="379" text-anchor="middle" stroke="none" font-size="18">MC=11</text>
+      <rect x="140" y="345" width="630" height="58" fill="#FFF4E5"/><rect x="770" y="345" width="80" height="58" fill="#E8F0FE"/>
+      <text x="455" y="380" text-anchor="middle" stroke="none">cartridge 32K</text>
+      <text x="810" y="430" text-anchor="middle" stroke="none" font-size="14">vectors always internal</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="500" viewBox="0 0 920 500" role="img" aria-labelledby="title desc">
+  <title id="title">How the GIME turns a logical address into a physical RAM address</title>
+  <desc id="desc">INIT1 selects one of two tasks, the top three CPU address bits select an 8K slot, and its block byte joins the low thirteen address bits.</desc>
+  <rect width="920" height="500" fill="white"/>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#5F6368"/></marker></defs>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <rect x="45" y="65" width="190" height="78" rx="8" fill="#FFF4E5"/>
+    <text x="140" y="96" text-anchor="middle" stroke="none" font-size="18">INIT1 TR</text>
+    <text x="140" y="122" text-anchor="middle" stroke="none" font-size="14">task 0 or task 1</text>
+    <rect x="45" y="215" width="260" height="148" rx="8" fill="#E8F0FE"/>
+    <text x="175" y="245" text-anchor="middle" stroke="none" font-size="18">Selected task map</text>
+    <g stroke-width="1">
+      <rect x="80" y="265" width="35" height="62" fill="white"/><rect x="115" y="265" width="35" height="62" fill="white"/>
+      <rect x="150" y="265" width="35" height="62" fill="white"/><rect x="185" y="265" width="35" height="62" fill="#E6F4EA"/>
+      <rect x="220" y="265" width="35" height="62" fill="white"/><rect x="255" y="265" width="35" height="62" fill="white"/>
+    </g>
+    <text x="185" y="352" text-anchor="middle" stroke="none" font-size="14">eight 8-bit block registers</text>
+    <rect x="355" y="65" width="250" height="78" rx="8" fill="#F1F3F4"/>
+    <text x="480" y="95" text-anchor="middle" stroke="none" font-size="18">CPU logical address</text>
+    <text x="420" y="123" text-anchor="middle" stroke="none" font-size="15">slot: bits 15–13</text>
+    <text x="535" y="123" text-anchor="middle" stroke="none" font-size="15">offset: bits 12–0</text>
+    <rect x="395" y="235" width="170" height="90" rx="8" fill="#E6F4EA"/>
+    <text x="480" y="272" text-anchor="middle" stroke="none" font-size="18">Block byte</text>
+    <text x="480" y="300" text-anchor="middle" stroke="none" font-size="14">from selected slot</text>
+    <rect x="650" y="205" width="225" height="140" rx="8" fill="#FFF4E5"/>
+    <text x="762" y="244" text-anchor="middle" stroke="none" font-size="18">Physical address</text>
+    <text x="762" y="278" text-anchor="middle" stroke="none" font-size="16">block &lt;&lt; 13</text>
+    <text x="762" y="304" text-anchor="middle" stroke="none" font-size="16">| offset</text>
+    <path d="M140 143 V205" fill="none" marker-end="url(#arrow)"/>
+    <path d="M355 104 H315 V255" fill="none" marker-end="url(#arrow)"/>
+    <path d="M305 290 H385" fill="none" marker-end="url(#arrow)"/>
+    <path d="M565 280 H640" fill="none" marker-end="url(#arrow)"/>
+    <path d="M535 143 V180 H762 V195" fill="none" marker-end="url(#arrow)"/>
+    <text x="460" y="425" text-anchor="middle" stroke="none" font-size="16">MMU disabled: physical = $70000 | logical, then mask to installed RAM</text>
+  </g>
+</svg>

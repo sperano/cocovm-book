@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="610" viewBox="0 0 920 610" role="img" aria-labelledby="title desc">
+  <title id="title">The CoCo 3 I/O page from PIA registers through hardwired vectors</title>
+  <desc id="desc">A vertical map divides addresses FF00 through FFFF among PIAs, cartridge selects, VHD, GIME controls, MMU, palette, SAM compatibility, and internal vectors.</desc>
+  <rect width="920" height="610" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <text x="460" y="35" text-anchor="middle" stroke="none" font-size="22">Logical $FF00–$FFFF</text>
+    <g font-size="16">
+      <rect x="210" y="60" width="500" height="58" fill="#E8F0FE"/><text x="230" y="95" stroke="none">$FF00–$FF1F</text><text x="470" y="95" stroke="none">PIA0 mirrors</text>
+      <rect x="210" y="118" width="500" height="58" fill="#E8F0FE"/><text x="230" y="153" stroke="none">$FF20–$FF3F</text><text x="470" y="153" stroke="none">PIA1 mirrors</text>
+      <rect x="210" y="176" width="500" height="58" fill="#FFF4E5"/><text x="230" y="211" stroke="none">$FF40–$FF7F</text><text x="470" y="211" stroke="none">SCS*, cart extension, MPI</text>
+      <rect x="210" y="234" width="500" height="50" fill="#E6F4EA"/><text x="230" y="265" stroke="none">$FF80–$FF8F</text><text x="470" y="265" stroke="none">VHD, then open bus</text>
+      <rect x="210" y="284" width="500" height="74" fill="#E6F4EA"/><text x="230" y="327" stroke="none">$FF90–$FF9F</text><text x="470" y="316" stroke="none">INIT, interrupts, timer,</text><text x="470" y="339" stroke="none">video controls</text>
+      <rect x="210" y="358" width="500" height="58" fill="#E8F0FE"/><text x="230" y="393" stroke="none">$FFA0–$FFAF</text><text x="470" y="393" stroke="none">MMU task registers</text>
+      <rect x="210" y="416" width="500" height="50" fill="#E8F0FE"/><text x="230" y="447" stroke="none">$FFB0–$FFBF</text><text x="470" y="447" stroke="none">Palette</text>
+      <rect x="210" y="466" width="500" height="58" fill="#F1F3F4"/><text x="230" y="501" stroke="none">$FFC0–$FFDF</text><text x="470" y="501" stroke="none">SAM compatibility strobes</text>
+      <rect x="210" y="524" width="500" height="58" fill="#FFF4E5"/><text x="230" y="559" stroke="none">$FFE0–$FFFF</text><text x="470" y="559" stroke="none">Hardwired internal ROM</text>
+    </g>
+    <text x="755" y="207" stroke="none" font-size="14">MC2 gates only</text><text x="755" y="226" stroke="none" font-size="14">$FF40–$FF5F</text>
+    <text x="755" y="551" stroke="none" font-size="14">wins before I/O</text>
+  </g>
+</svg>
