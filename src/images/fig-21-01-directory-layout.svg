@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" role="img" aria-labelledby="title desc">
+  <title id="title">CoCoVM configuration and data directory layout</title>
+  <desc id="desc">Linux and macOS use separate XDG configuration and data roots. Windows places both trees below the application data root. Machine definitions and template definitions are configuration; assets, machine artifacts, template media, and quick states are data.</desc>
+  <defs><style>.box{stroke:#5F6368;stroke-width:2;rx:10}.h{font:700 21px sans-serif;fill:#202124}.t{font:16px sans-serif;fill:#202124}.s{font:13px sans-serif;fill:#5F6368}.mono{font:15px monospace;fill:#202124}</style></defs>
+  <rect width="1200" height="660" fill="#fff"/><text class="h" x="45" y="42">Definitions are configuration; mutable machine files are data</text>
+  <rect class="box" x="45" y="75" width="530" height="535" fill="#E8F0FE"/><text class="h" x="75" y="112">Configuration root</text><text class="mono" x="75" y="142">Linux/macOS  ~/.config/cocovm/</text><text class="mono" x="75" y="168">Windows      %APPDATA%\spe\cocovm\</text>
+  <rect class="box" x="75" y="205" width="470" height="105" fill="#fff"/><text class="mono" x="100" y="240">config.toml</text><text class="s" x="100" y="267">global settings, hotkeys, update policy</text>
+  <rect class="box" x="75" y="335" width="470" height="105" fill="#fff"/><text class="mono" x="100" y="370">machines/&lt;slug&gt;.toml</text><text class="s" x="100" y="397">hardware, media references, UI choices, statistics</text>
+  <rect class="box" x="75" y="465" width="470" height="105" fill="#fff"/><text class="mono" x="100" y="500">templates/&lt;slug&gt;.toml</text><text class="s" x="100" y="527">machine definition plus a description</text>
+  <rect class="box" x="625" y="75" width="530" height="535" fill="#E6F4EA"/><text class="h" x="655" y="112">Data root</text><text class="mono" x="655" y="142">Linux/macOS  ~/.local/share/cocovm/</text><text class="mono" x="655" y="168">Windows      %APPDATA%\spe\cocovm\</text>
+  <rect class="box" x="655" y="195" width="470" height="92" fill="#fff"/><text class="mono" x="680" y="228">assets/</text><text class="s" x="680" y="254">downloaded ROMs, cartridges, and welcome images</text>
+  <rect class="box" x="655" y="307" width="470" height="110" fill="#fff"/><text class="mono" x="680" y="340">machines/&lt;slug&gt;/</text><text class="s" x="680" y="366">relative media · suspended.ccstate · thumbnail.png</text><text class="s" x="680" y="390">and machine-owned print output</text>
+  <rect class="box" x="655" y="437" width="470" height="62" fill="#fff"/><text class="mono" x="680" y="475">templates/&lt;slug&gt;/</text><text class="s" x="905" y="475">copied relative media</text>
+  <rect class="box" x="655" y="519" width="470" height="62" fill="#fff"/><text class="mono" x="680" y="557">save-states/slot-1.ccstate … slot-5.ccstate</text>
+</svg>

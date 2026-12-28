@@ -42,7 +42,7 @@
 # Part VII: The Desktop Application
 
 - [The Frontend: Windows, Frames, and Real Time](ch20-the-frontend.md)
-- [The Virtual Machine Manager]()
+- [The Virtual Machine Manager](ch21-the-virtual-machine-manager.md)
 - [Save States]()
 - [The Debugger]()
 - [Driving the Machine from Outside: The MCP Server]()
