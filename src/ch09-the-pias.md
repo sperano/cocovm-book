@@ -112,7 +112,7 @@ This is not a promise that every electrical nuance of every pin is modeled. `bus
 
 ## Seven Rows, Eight Columns
 
-Fifty-six intersections fit into seven row wires and eight column wires. The CoCo 3 uses 53 of them. PIA0 port B normally holds all columns high. To test a column, software drives its PB line low and reads PIA0 port A. A held key connects that low column to its row, pulling the corresponding PA bit low. PA7 is not an eighth keyboard row; it belongs to the joystick comparator.
+Fifty-six intersections fit into seven row wires and eight column wires, and the CoCo 3 wires all of them. Its 57 keycaps include two SHIFT keys that share one matrix position. The CoCo 1 and CoCo 2 leave the ALT, CTRL, F1, and F2 positions unconnected and have 53 keycaps. PIA0 port B normally holds all columns high. To test a column, software drives its PB line low and reads PIA0 port A. A held key connects that low column to its row, pulling the corresponding PA bit low. PA7 is not an eighth keyboard row; it belongs to the joystick comparator.
 
 ![The CoCo keyboard joins one of eight active-low column strobes to one of seven active-low row senses.](images/fig-09-03-keyboard-matrix.svg)
 *Figure 9-3. The CoCo keyboard joins one of eight active-low column strobes to one of seven active-low row senses.*
@@ -287,7 +287,7 @@ CoCoVM also records two differences from MAME's high-resolution one-shot wiring.
 
 ## Proving the Lines Meet
 
-The verification is layered. Unit tests for `MC6821` cover DDR/data selection, mixed input and output reads, edge polarity, flag acknowledgement, IRQ enable, C2 output, mirrored register decoding, and side-effect-free peeks. Keyboard tests check active-low selection, multiple selected columns, read counters, character mapping, and the ROM-visible echo at a real CoCo 3 BASIC prompt.
+The verification is layered. The five focused `MC6821` unit tests cover C2 output, protection of the C2 flag bits, both C1 edge polarities, and repeated input levels. The debugger integration tests verify that a PIA peek preserves interrupt flags. Keyboard tests check active-low selection, multiple selected columns, read counters, character mapping, and the ROM-visible echo at a real CoCo 3 BASIC prompt.
 
 `tests/joystick_bus.rs` crosses the device boundary. It writes CA2 and CB2 control values, sets the PIA1 DAC, reads PIA0 PA7, and checks equality and above-threshold cases. It also verifies that fire buttons pull rows low with all columns deselected, and that both data and DDR writes can trigger CoCo Max III.
 
