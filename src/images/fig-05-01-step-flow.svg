@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" role="img" aria-labelledby="title desc">
+  <title id="title">The path through MC6809 step from state check to an opcode family</title>
+  <desc id="desc">A flowchart showing idle-cycle handling, opcode fetch, family dispatch, and cycle accumulation.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><path d="M0,0 L10,3.5 L0,7 Z" fill="#5F6368"/></marker></defs>
+  <rect width="900" height="560" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <rect x="360" y="25" width="180" height="48" rx="8" fill="#E8F0FE"/><text x="450" y="55" text-anchor="middle" stroke="none" font-size="18">step(bus)</text>
+    <path d="M450 73 V105" marker-end="url(#arrow)" fill="none"/>
+    <path d="M450 105 L555 155 L450 205 L345 155 Z" fill="#FFF4E5"/><text x="450" y="161" text-anchor="middle" stroke="none" font-size="17">Running?</text>
+    <path d="M345 155 H185 V205" marker-end="url(#arrow)" fill="none"/><text x="260" y="145" stroke="none" font-size="15">no</text>
+    <rect x="85" y="205" width="200" height="58" rx="8" fill="#F1F3F4"/><text x="185" y="229" text-anchor="middle" stroke="none" font-size="16">add one idle cycle</text><text x="185" y="250" text-anchor="middle" stroke="none" font-size="16">return 1</text>
+    <path d="M450 205 V245" marker-end="url(#arrow)" fill="none"/><text x="462" y="227" stroke="none" font-size="15">yes</text>
+    <rect x="350" y="245" width="200" height="50" rx="8" fill="#E6F4EA"/><text x="450" y="276" text-anchor="middle" stroke="none" font-size="17">fetch opcode</text>
+    <path d="M450 295 V325" marker-end="url(#arrow)" fill="none"/>
+    <rect x="160" y="325" width="580" height="92" rx="8" fill="#E8F0FE"/>
+    <text x="450" y="352" text-anchor="middle" stroke="none" font-size="17">authoritative match</text>
+    <text x="450" y="378" text-anchor="middle" stroke="none" font-size="15">branches · prefix pages · control · ALU · indexed</text>
+    <text x="450" y="401" text-anchor="middle" stroke="none" font-size="15">load/store · logic · RMW · illegal default</text>
+    <path d="M450 417 V452" marker-end="url(#arrow)" fill="none"/>
+    <rect x="315" y="452" width="270" height="58" rx="8" fill="#E6F4EA"/><text x="450" y="477" text-anchor="middle" stroke="none" font-size="16">cycles += instruction cost</text><text x="450" y="499" text-anchor="middle" stroke="none" font-size="16">return cost</text>
+  </g>
+</svg>

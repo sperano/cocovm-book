@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" role="img" aria-labelledby="title desc">
+  <title id="title">How ea_indexed separates the five-bit and full postbyte forms</title>
+  <desc id="desc">A flowchart of indexed postbyte decoding, submode address formation, optional writeback, and indirection.</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><path d="M0,0 L10,3.5 L0,7 Z" fill="#5F6368"/></marker></defs>
+  <rect width="920" height="620" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <rect x="350" y="25" width="220" height="48" rx="8" fill="#E8F0FE"/><text x="460" y="55" text-anchor="middle" stroke="none" font-size="18">fetch postbyte</text>
+    <path d="M460 73 V105" marker-end="url(#a)" fill="none"/>
+    <path d="M460 105 L570 155 L460 205 L350 155 Z" fill="#FFF4E5"/><text x="460" y="161" text-anchor="middle" stroke="none" font-size="17">bit 7 set?</text>
+    <path d="M350 155 H180 V220" marker-end="url(#a)" fill="none"/><text x="255" y="145" stroke="none" font-size="15">no</text>
+    <rect x="55" y="220" width="250" height="95" rx="8" fill="#E6F4EA"/><text x="180" y="247" text-anchor="middle" stroke="none" font-size="16">0 rr nnnnn</text><text x="180" y="272" text-anchor="middle" stroke="none" font-size="15">sign-extend 5-bit offset</text><text x="180" y="296" text-anchor="middle" stroke="none" font-size="15">register + offset, +1 cycle</text>
+    <path d="M570 155 H730 V220" marker-end="url(#a)" fill="none"/><text x="650" y="145" stroke="none" font-size="15">yes</text>
+    <rect x="605" y="220" width="250" height="95" rx="8" fill="#E8F0FE"/><text x="730" y="247" text-anchor="middle" stroke="none" font-size="16">1 rr i mmmm</text><text x="730" y="272" text-anchor="middle" stroke="none" font-size="15">dispatch low-nibble submode</text><text x="730" y="296" text-anchor="middle" stroke="none" font-size="15">form address and extra cost</text>
+    <path d="M730 315 V350" marker-end="url(#a)" fill="none"/>
+    <rect x="605" y="350" width="250" height="70" rx="8" fill="#E6F4EA"/><text x="730" y="378" text-anchor="middle" stroke="none" font-size="15">pre/post update selected register</text><text x="730" y="401" text-anchor="middle" stroke="none" font-size="15">S writeback uses load_s</text>
+    <path d="M730 420 V447" marker-end="url(#a)" fill="none"/>
+    <path d="M730 447 L820 487 L730 527 L640 487 Z" fill="#FFF4E5"/><text x="730" y="493" text-anchor="middle" stroke="none" font-size="16">indirect?</text>
+    <path d="M640 487 H505" marker-end="url(#a)" fill="none"/><text x="570" y="477" stroke="none" font-size="15">yes</text>
+    <rect x="295" y="457" width="210" height="60" rx="8" fill="#F1F3F4"/><text x="400" y="481" text-anchor="middle" stroke="none" font-size="15">read_u16(address)</text><text x="400" y="502" text-anchor="middle" stroke="none" font-size="15">add 3 cycles</text>
+    <path d="M400 517 V565 H460" marker-end="url(#a)" fill="none"/>
+    <path d="M180 315 V565 H340" marker-end="url(#a)" fill="none"/>
+    <path d="M730 527 V565 H580" marker-end="url(#a)" fill="none"/><text x="743" y="550" stroke="none" font-size="15">no</text>
+    <rect x="340" y="545" width="240" height="50" rx="8" fill="#E8F0FE"/><text x="460" y="576" text-anchor="middle" stroke="none" font-size="17">return (address, extra cycles)</text>
+  </g>
+</svg>
