@@ -11,7 +11,7 @@
     <text x="108" y="154" font-weight="bold">coco-core/</text><text x="260" y="154" fill="#5F6368">headless machine</text>
     <text x="146" y="180">src/</text><text x="260" y="180" fill="#5F6368">machine, bus, devices</text>
     <text x="146" y="204">tests/</text><text x="260" y="204" fill="#5F6368">black-box and boot suites</text>
-    <text x="146" y="228">examples/</text><text x="260" y="228" fill="#5F6368">traces, probes, frame dumps, workloads</text>
+    <text x="146" y="228">examples/</text><text x="260" y="228" fill="#5F6368">core examples; other crates have their own</text>
     <text x="108" y="256" font-weight="bold">coco-egui/</text><text x="260" y="256" fill="#5F6368">desktop host adapters</text>
     <text x="146" y="282">src/</text><text x="260" y="282" fill="#5F6368">app, manager, audio, control, debugger</text>
     <text x="108" y="310" font-weight="bold">test-assets/</text><text x="260" y="310" fill="#5F6368">external asset discovery</text>

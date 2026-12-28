@@ -131,9 +131,15 @@ pub trait Bus {
         let lo = self.read(addr.wrapping_add(1)) as u16;
         (hi << 8) | lo
     }
+
+    /// Big-endian 16-bit write.
+    fn write_u16(&mut self, addr: u16, val: u16) {
+        self.write(addr, (val >> 8) as u8);
+        self.write(addr.wrapping_add(1), val as u8);
+    }
 }
 ```
-*Listing 3-1. The CPU's interface to the machine (crates/mc6809/src/lib.rs, lines 29–42).*
+*Listing 3-1. The CPU's interface to the machine (crates/mc6809/src/lib.rs, lines 29–49).*
 
 The surprising detail is `&mut self` on `read`. A memory read sounds passive,
 but an I/O read can be an action. Reading a PIA data register may clear an
@@ -255,7 +261,7 @@ than starting at the visible symptom.
 ## A Field from Top to Bottom
 
 The CPU reports time in cycles, but the machine's outer rhythm is a video field.
-An NTSC machine completes about 59.923 fields per second with 262 scanlines per
+An NTSC machine completes about 59.94 fields per second with 262 scanlines per
 field. At the normal 894,886 Hz CPU rate, that gives roughly 57 CPU cycles per
 line. A speed poke doubles the CPU budget; it does not make the television scan
 twice as fast.
@@ -284,18 +290,39 @@ pub fn step_instruction(&mut self) -> StepEvent {
         if self.line_cycles_spent == 0 {
             self.line_budget = self.cycles_per_field() / lines;
         }
-        // ...
-        let (cycles, was_instruction) = self.step_cpu_unit();
-        self.line_cycles_spent = self.line_cycles_spent.saturating_add(cycles);
-        // ...
-        let field_complete = if self.line_cycles_spent >= self.line_budget {
-            let done = self.end_of_line();
-            self.line_cycles_spent = 0;
-            done
-        } else {
-            false
-        };
-        // ...
+        // The `else` branch only guards a degenerate zero-budget line;
+        // real timing always takes this branch.
+        if self.line_cycles_spent < self.line_budget {
+            let (cycles, was_instruction) = self.step_cpu_unit();
+            // Saturating only as a backstop; `validate_restored_scheduler` is the guard.
+            self.line_cycles_spent = self.line_cycles_spent.saturating_add(cycles);
+            let kind = if was_instruction {
+                StepKind::Instruction { cycles }
+            } else {
+                StepKind::HaltCycle
+            };
+            // A single CPU unit crosses at most one line boundary, so one trailer suffices.
+            let field_complete = if self.line_cycles_spent >= self.line_budget {
+                let done = self.end_of_line();
+                self.line_cycles_spent = 0;
+                done
+            } else {
+                false
+            };
+            return StepEvent {
+                kind,
+                field_complete,
+            };
+        }
+        // Degenerate zero-budget line (never reached for real timing): run the trailer.
+        let field_complete = self.end_of_line();
+        self.line_cycles_spent = 0;
+        if field_complete {
+            return StepEvent {
+                kind: StepKind::HaltCycle,
+                field_complete: true,
+            };
+        }
     }
 }
 ```
@@ -395,10 +422,12 @@ Unit tests live in sibling files named `_test.rs`, connected with `#[cfg(test)]`
 and a `#[path = "..."]` module declaration. Larger black-box suites live in each
 crate's `tests/` directory. The difference is practical: sibling tests can reach
 private implementation details, while integration tests use the public crate as
-another program would. `examples/` contains probes, trace tools, headless frame
-dumpers, and performance workloads. `scripts/` and `tools/` hold repository-level
-automation; `performance/` documents repeatable scenarios and keeps dated
-results; `packaging/` contains operating-system integration.
+another program would. Per-crate `examples/` directories contain probes, trace
+tools, headless frame dumpers, and performance workloads; for example,
+`crates/coco-core/examples/` holds most machine-level examples. `scripts/` and
+`tools/` hold repository-level automation; `performance/` documents repeatable
+scenarios and keeps dated results; `packaging/` contains operating-system
+integration.
 
 The map prevents a common wrong turn. If a problem is “the GIME status register
 clears too early,” begin in the bus and GIME core code, not the debugger panel
