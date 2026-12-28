@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390" role="img" aria-labelledby="title desc">
+  <title id="title">Measured cassette bit tones</title>
+  <desc id="desc">The zero bit stays high for 396 CPU cycles and low for 418, totaling 814. The one bit stays high for 207 cycles and low for 227, totaling 434.</desc>
+  <defs><style>.axis{stroke:#5F6368;stroke-width:2}.wave{stroke:#202124;stroke-width:4;fill:none}.dash{stroke:#5F6368;stroke-width:1.5;stroke-dasharray:5 5}.t{font:18px sans-serif;fill:#202124}.s{font:15px sans-serif;fill:#5F6368}.n{font:16px sans-serif;fill:#202124;text-anchor:middle}</style></defs>
+  <rect width="960" height="390" fill="#fff"/>
+  <rect x="145" y="50" width="740" height="125" rx="10" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/>
+  <text class="t" x="35" y="91">0 bit</text><text class="s" x="35" y="118">~1,100 Hz</text>
+  <path class="wave" d="M170 135 V75 H510 V135 H860"/>
+  <path class="dash" d="M170 55 V155 M510 55 V155 M860 55 V155"/>
+  <text class="n" x="340" y="104">396 cycles high</text><text class="n" x="685" y="158">418 cycles low</text><text class="s" x="515" y="192" text-anchor="middle">814 cycles total</text>
+  <rect x="145" y="230" width="740" height="125" rx="10" fill="#E6F4EA" stroke="#5F6368" stroke-width="2"/>
+  <text class="t" x="35" y="271">1 bit</text><text class="s" x="35" y="298">~2,060 Hz</text>
+  <path class="wave" d="M170 315 V255 H522 V315 H860"/>
+  <path class="dash" d="M170 235 V335 M522 235 V335 M860 235 V335"/>
+  <text class="n" x="346" y="284">207 cycles high</text><text class="n" x="691" y="338">227 cycles low</text><text class="s" x="515" y="377" text-anchor="middle">434 cycles total</text>
+</svg>
