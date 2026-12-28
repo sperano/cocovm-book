@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+  <title id="title">A bit-banged printer byte</title>
+  <desc id="desc">An idle-high serial waveform falls for a start bit, carries eight least-significant-bit-first data cells, and rises for a stop bit. Mid-cell sample points are marked.</desc>
+  <rect width="960" height="300" fill="#FFFFFF"/>
+  <g font-family="sans-serif" fill="#202124">
+    <text x="42" y="38" font-size="20" font-weight="700">PIA1 PA1 serial output</text>
+    <text x="42" y="73" font-size="14" fill="#5F6368">mark</text>
+    <text x="42" y="191" font-size="14" fill="#5F6368">space</text>
+    <line x1="92" y1="68" x2="920" y2="68" stroke="#F1F3F4" stroke-width="2"/>
+    <line x1="92" y1="186" x2="920" y2="186" stroke="#F1F3F4" stroke-width="2"/>
+    <g stroke="#5F6368" stroke-width="1" stroke-dasharray="4 4">
+      <line x1="164" y1="52" x2="164" y2="210"/><line x1="236" y1="52" x2="236" y2="210"/>
+      <line x1="308" y1="52" x2="308" y2="210"/><line x1="380" y1="52" x2="380" y2="210"/>
+      <line x1="452" y1="52" x2="452" y2="210"/><line x1="524" y1="52" x2="524" y2="210"/>
+      <line x1="596" y1="52" x2="596" y2="210"/><line x1="668" y1="52" x2="668" y2="210"/>
+      <line x1="740" y1="52" x2="740" y2="210"/><line x1="812" y1="52" x2="812" y2="210"/>
+      <line x1="884" y1="52" x2="884" y2="210"/>
+    </g>
+    <path d="M92 68 H164 V186 H236 V68 H308 V186 H452 V68 H524 V186 H596 V68 H740 V186 H812 V68 H920" fill="none" stroke="#202124" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="#1A73E8">
+      <circle cx="200" cy="186" r="5"/><circle cx="272" cy="68" r="5"/><circle cx="344" cy="186" r="5"/>
+      <circle cx="416" cy="186" r="5"/><circle cx="488" cy="68" r="5"/><circle cx="560" cy="186" r="5"/>
+      <circle cx="632" cy="68" r="5"/><circle cx="704" cy="68" r="5"/><circle cx="776" cy="186" r="5"/><circle cx="848" cy="68" r="5"/>
+    </g>
+    <g font-size="14" text-anchor="middle">
+      <text x="200" y="232">start</text><text x="272" y="232">D0</text><text x="344" y="232">D1</text>
+      <text x="416" y="232">D2</text><text x="488" y="232">D3</text><text x="560" y="232">D4</text>
+      <text x="632" y="232">D5</text><text x="704" y="232">D6</text><text x="776" y="232">D7</text><text x="848" y="232">stop</text>
+    </g>
+    <path d="M164 266 V276 H236 V266" fill="none" stroke="#5F6368" stroke-width="2"/>
+    <text x="200" y="296" font-size="14" text-anchor="middle" fill="#5F6368">1,486 CPU cycles at the default period</text>
+  </g>
+</svg>

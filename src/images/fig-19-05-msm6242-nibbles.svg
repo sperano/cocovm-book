@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+  <title id="title">MSM6242 nibble register map</title>
+  <desc id="desc">An address latch at three ports selects sixteen nibble registers, and a data port accesses BCD time digit pairs, weekday, and control registers.</desc>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#5F6368"/></marker></defs>
+  <rect width="960" height="440" fill="#FFFFFF"/>
+  <g font-family="sans-serif" fill="#202124">
+    <text x="42" y="38" font-size="20" font-weight="700">Disto 4-N-1 · MSM6242</text>
+    <rect x="52" y="78" width="178" height="74" rx="8" fill="#E8F0FE" stroke="#5F6368"/><text x="141" y="107" font-size="16" font-weight="700" text-anchor="middle">Address latch</text><text x="141" y="134" font-size="14" text-anchor="middle">write $FF51–$FF53</text>
+    <rect x="52" y="232" width="178" height="74" rx="8" fill="#E6F4EA" stroke="#5F6368"/><text x="141" y="261" font-size="16" font-weight="700" text-anchor="middle">Nibble data</text><text x="141" y="288" font-size="14" text-anchor="middle">read/write $FF50</text>
+    <line x1="230" y1="115" x2="302" y2="115" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/><line x1="302" y1="269" x2="230" y2="269" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/>
+    <rect x="302" y="70" width="606" height="300" rx="8" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/>
+    <text x="605" y="98" font-size="16" font-weight="700" text-anchor="middle">Selected register (low four latch bits)</text>
+    <g font-size="14" text-anchor="middle">
+      <g fill="#FFFFFF" stroke="#5F6368"><rect x="326" y="120" width="88" height="66"/><rect x="414" y="120" width="88" height="66"/><rect x="502" y="120" width="88" height="66"/><rect x="590" y="120" width="88" height="66"/><rect x="678" y="120" width="88" height="66"/><rect x="766" y="120" width="88" height="66"/></g>
+      <text x="370" y="145">0 S1</text><text x="370" y="169">1 S10</text><text x="458" y="145">2 MI1</text><text x="458" y="169">3 MI10</text><text x="546" y="145">4 H1</text><text x="546" y="169">5 H10</text><text x="634" y="145">6 D1</text><text x="634" y="169">7 D10</text><text x="722" y="145">8 MO1</text><text x="722" y="169">9 MO10</text><text x="810" y="145">10 Y1</text><text x="810" y="169">11 Y10</text>
+      <g stroke="#5F6368"><rect x="350" y="220" width="122" height="68" fill="#E8F0FE"/><rect x="472" y="220" width="122" height="68" fill="#FFF4E5"/><rect x="594" y="220" width="122" height="68" fill="#FFF4E5"/><rect x="716" y="220" width="122" height="68" fill="#FFF4E5"/></g>
+      <text x="411" y="248">12 weekday</text><text x="411" y="270">W</text><text x="533" y="248">13 control</text><text x="533" y="270">CD</text><text x="655" y="248">14 control</text><text x="655" y="270">CE</text><text x="777" y="248">15 control</text><text x="777" y="270">CF</text>
+    </g>
+    <text x="605" y="332" font-size="14" text-anchor="middle" fill="#5F6368">BCD digit pairs store units first; each access carries one low nibble.</text>
+    <text x="52" y="404" font-size="14" fill="#5F6368">$FF52/$FF53 reads: Centronics BUSY in bit 7, modeled as always clear.</text>
+  </g>
+</svg>
