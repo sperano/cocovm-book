@@ -128,7 +128,7 @@ LPR still participates in graphics. BASIC's HSCREEN setup chooses one line per r
 
 ## Four Windows on a 240-Line Canvas
 
-LPF selects 192, 200, 210, or 225 active lines. CoCoVM centers each body within its fixed 640 by 240 canvas using top offsets of 25, 23, 15, and 8 rows. Because an odd-height body cannot split the remaining lines evenly, the 225-line window leaves eight rows above and seven below.
+LPF selects 192, 200, 210, or 225 active lines. CoCoVM places each body within its fixed 640 by 240 canvas using top offsets of 25, 23, 15, and 8 rows. The 192- and 200-line windows leave 23 and 17 rows below them; the 210-line approximation is centered. Because an odd-height body cannot split the remaining lines evenly, the 225-line window leaves eight rows above and seven below.
 
 ![LPF places 192, 200, 210, or 225 active lines within the 240-line canvas.](images/fig-11-04-vertical-windows.svg)
 *Figure 11-4. LPF places 192, 200, 210, or 225 active lines within the 240-line canvas.*
@@ -186,6 +186,8 @@ At field start CoCoVM samples three decisions: INIT0's COCO bit, the native vide
 The distinction is easiest to see as a timeline. A palette write after scanline 99 cannot recolor pixels already stored for lines 0 through 99. When scanline 100 is painted, color resolution sees the new register value. Both colors coexist in the completed framebuffer. A border write behaves the same way. A VMODE write can make the top part graphics and the lower part text. The shared row pointer does not reset during that switch, so the lower renderer begins at whatever address and line phase the upper renderer reached.
 
 ```rust,ignore
+/// Paint one canvas row of the canonical raster from the live GIME registers
+/// plus the field-latched state in `scan`, advancing `scan` on body rows.
 pub fn paint_scanline(
     g: &GIME,
     ram: &[u8],
@@ -270,7 +272,7 @@ impl GIME {
     }
 }
 ```
-*Listing 11-5. Monitor choice selects direct RGBrgb decoding or a measured, BPI-sensitive composite table, with MOCH applied last (crates/coco-core/src/gime/palette.rs, lines 52–83).*
+*Listing 11-5. Monitor choice selects direct RGBrgb decoding or a measured, BPI-sensitive composite table, with MOCH applied last (crates/coco-core/src/gime/palette.rs, lines 52–84).*
 
 The monitor is an emulator configuration, not another GIME register. Real hardware drives both outputs, and the attached cable decides which signal reaches the display. Keeping monitor type outside the register set prevents software from changing a physical connection by writing an invented bit.
 
