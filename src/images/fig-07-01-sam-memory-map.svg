@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="660" viewBox="0 0 920 660" role="img" aria-labelledby="title desc">
+  <title id="title">The CoCo 1 and 2 memory map and the SAM strobes that change it</title>
+  <desc id="desc">Side-by-side ROM and all-RAM maps show the fixed I/O and vector regions, with arrows from the TY and P1 SAM controls.</desc>
+  <rect width="920" height="660" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <text x="235" y="42" text-anchor="middle" stroke="none" font-size="22">TY=0 · ROM map</text>
+    <text x="625" y="42" text-anchor="middle" stroke="none" font-size="22">TY=1, M1=1 · all RAM</text>
+    <g>
+      <rect x="105" y="80" width="260" height="210" fill="#E6F4EA"/>
+      <text x="235" y="174" text-anchor="middle" stroke="none" font-size="20">RAM</text>
+      <text x="235" y="202" text-anchor="middle" stroke="none" font-size="15">$0000–$7FFF</text>
+      <rect x="105" y="290" width="260" height="65" fill="#E8F0FE"/>
+      <text x="235" y="317" text-anchor="middle" stroke="none" font-size="17">Extended BASIC</text>
+      <text x="235" y="340" text-anchor="middle" stroke="none" font-size="14">$8000–$9FFF</text>
+      <rect x="105" y="355" width="260" height="65" fill="#E8F0FE"/>
+      <text x="235" y="382" text-anchor="middle" stroke="none" font-size="17">Color BASIC</text>
+      <text x="235" y="405" text-anchor="middle" stroke="none" font-size="14">$A000–$BFFF</text>
+      <rect x="105" y="420" width="260" height="150" fill="#FFF4E5"/>
+      <text x="235" y="487" text-anchor="middle" stroke="none" font-size="18">Cartridge</text>
+      <text x="235" y="513" text-anchor="middle" stroke="none" font-size="14">$C000–$FEFF</text>
+      <rect x="105" y="570" width="260" height="46" fill="#F1F3F4"/>
+      <text x="235" y="598" text-anchor="middle" stroke="none" font-size="15">I/O $FF00–$FFDF · vectors $FFE0–$FFFF</text>
+    </g>
+    <g>
+      <rect x="495" y="80" width="260" height="490" fill="#E6F4EA"/>
+      <text x="625" y="310" text-anchor="middle" stroke="none" font-size="22">RAM</text>
+      <text x="625" y="340" text-anchor="middle" stroke="none" font-size="15">$0000–$FEFF</text>
+      <rect x="495" y="570" width="260" height="46" fill="#F1F3F4"/>
+      <text x="625" y="598" text-anchor="middle" stroke="none" font-size="15">I/O $FF00–$FFDF · vectors $FFE0–$FFFF</text>
+    </g>
+    <path d="M395 265 H465" fill="none" marker-end="url(#arrow)"/>
+    <text x="430" y="246" text-anchor="middle" stroke="none" font-size="15">TY set</text>
+    <path d="M105 145 H45 V230 H95" fill="none" marker-end="url(#arrow)"/>
+    <text x="52" y="125" text-anchor="middle" stroke="none" font-size="14">P1:</text>
+    <text x="52" y="143" text-anchor="middle" stroke="none" font-size="14">upper</text>
+    <text x="52" y="161" text-anchor="middle" stroke="none" font-size="14">32K</text>
+  </g>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#5F6368"/></marker></defs>
+</svg>
