@@ -28,7 +28,7 @@
 
 # Part V: Sound
 
-- [Making Noise: The DAC, the Beeper, and the Audio Pipeline]()
+- [Making Noise: The DAC, the Beeper, and the Audio Pipeline](ch13-making-noise.md)
 - [Sound Chips and Synthetic Speech]()
 
 # Part VI: Storage and Peripherals

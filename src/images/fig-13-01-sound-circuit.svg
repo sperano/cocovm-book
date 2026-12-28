@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" role="img" aria-labelledby="title desc">
+  <title id="title">Color Computer sound circuit</title>
+  <desc id="desc">The six-bit DAC, cassette input, cartridge input, and ground feed an MC14529 mux controlled by PIA select and enable lines. The single-bit beeper bypasses the mux, and both paths join at the speaker.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker>
+    <style>
+      .box{stroke:#5F6368;stroke-width:2;rx:10}.wire{stroke:#5F6368;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+      .control{stroke:#5F6368;stroke-width:2;fill:none;stroke-dasharray:7 5;marker-end:url(#arrow)}
+      .t{font:18px sans-serif;fill:#202124;text-anchor:middle}.s{font:15px sans-serif;fill:#5F6368;text-anchor:middle}.label{font:16px sans-serif;fill:#202124}
+    </style>
+  </defs>
+  <rect width="960" height="500" fill="#fff"/>
+  <rect class="box" x="50" y="55" width="190" height="72" fill="#E8F0FE"/><text class="t" x="145" y="84">Six-bit DAC</text><text class="s" x="145" y="108">PIA1 PA2–PA7</text>
+  <rect class="box" x="50" y="155" width="190" height="72" fill="#E6F4EA"/><text class="t" x="145" y="184">Cassette input</text><text class="s" x="145" y="208">relay on PIA1 CA2</text>
+  <rect class="box" x="50" y="255" width="190" height="72" fill="#FFF4E5"/><text class="t" x="145" y="284">Cartridge input</text><text class="s" x="145" y="308">mux-gated sound</text>
+  <rect class="box" x="50" y="355" width="190" height="58" fill="#F1F3F4"/><text class="t" x="145" y="390">Ground</text>
+  <path class="wire" d="M240 91 H390"/><path class="wire" d="M240 191 H390"/><path class="wire" d="M240 291 H390"/><path class="wire" d="M240 384 H390"/>
+  <rect class="box" x="390" y="120" width="205" height="245" fill="#E8F0FE"/><text class="t" x="492" y="175">MC14529 mux</text><text class="s" x="492" y="207">00 DAC</text><text class="s" x="492" y="233">01 cassette</text><text class="s" x="492" y="259">10 cartridge</text><text class="s" x="492" y="285">11 ground</text><text class="s" x="492" y="326">inhibit holds output</text>
+  <path class="control" d="M348 455 V365 H425"/><text class="label" x="255" y="452">PIA0 CB2:CA2 select</text>
+  <path class="control" d="M520 455 V365"/><text class="label" x="535" y="452">PIA1 CB2 SNDEN</text>
+  <path class="wire" d="M595 242 H722 V286 H775"/>
+  <rect class="box" x="610" y="55" width="190" height="72" fill="#FFF4E5"/><text class="t" x="705" y="84">Single-bit beeper</text><text class="s" x="705" y="108">PIA1 PB1</text>
+  <path class="wire" d="M705 127 V245 H775"/>
+  <circle cx="785" cy="265" r="16" fill="#E6F4EA" stroke="#5F6368" stroke-width="2"/><text class="s" x="785" y="310">sum</text>
+  <path class="wire" d="M801 265 H855"/>
+  <path d="M855 230 L905 205 V325 L855 300 Z" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/><path d="M915 232 Q945 265 915 298" fill="none" stroke="#5F6368" stroke-width="3"/><text class="t" x="880" y="365">speaker</text>
+</svg>
