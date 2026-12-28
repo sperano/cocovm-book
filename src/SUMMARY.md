@@ -10,7 +10,7 @@
 
 # Part II: The Processor
 
-- [The MC6809 Programmer's Model]()
+- [The MC6809 Programmer's Model](ch04-the-mc6809-programmers-model.md)
 - [Building the CPU Core]()
 - [Trusting the CPU]()
 

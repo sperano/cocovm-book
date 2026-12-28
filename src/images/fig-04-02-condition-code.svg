@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="330" viewBox="0 0 820 330" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>The MC6809 condition code register bit by bit</title>
+  <rect width="820" height="330" fill="#FFFFFF"/>
+  <text x="410" y="35" text-anchor="middle" font-size="20" font-weight="bold" fill="#202124">Condition code register (CC)</text>
+  <g text-anchor="middle" fill="#5F6368" font-size="12">
+    <text x="109" y="65">bit 7</text><text x="195" y="65">bit 6</text><text x="281" y="65">bit 5</text><text x="367" y="65">bit 4</text>
+    <text x="453" y="65">bit 3</text><text x="539" y="65">bit 2</text><text x="625" y="65">bit 1</text><text x="711" y="65">bit 0</text>
+  </g>
+  <g stroke="#5F6368" stroke-width="1.5">
+    <rect x="66" y="76" width="86" height="70" fill="#FFF4E5"/>
+    <rect x="152" y="76" width="86" height="70" fill="#FFF4E5"/>
+    <rect x="238" y="76" width="86" height="70" fill="#E8F0FE"/>
+    <rect x="324" y="76" width="86" height="70" fill="#FFF4E5"/>
+    <rect x="410" y="76" width="86" height="70" fill="#E6F4EA"/>
+    <rect x="496" y="76" width="86" height="70" fill="#E6F4EA"/>
+    <rect x="582" y="76" width="86" height="70" fill="#E6F4EA"/>
+    <rect x="668" y="76" width="86" height="70" fill="#E6F4EA"/>
+  </g>
+  <g text-anchor="middle" fill="#202124">
+    <text x="109" y="121" font-size="28" font-weight="bold">E</text><text x="195" y="121" font-size="28" font-weight="bold">F</text>
+    <text x="281" y="121" font-size="28" font-weight="bold">H</text><text x="367" y="121" font-size="28" font-weight="bold">I</text>
+    <text x="453" y="121" font-size="28" font-weight="bold">N</text><text x="539" y="121" font-size="28" font-weight="bold">Z</text>
+    <text x="625" y="121" font-size="28" font-weight="bold">V</text><text x="711" y="121" font-size="28" font-weight="bold">C</text>
+  </g>
+  <g text-anchor="middle" fill="#202124">
+    <text x="109" y="177" font-weight="bold">Entire frame</text><text x="109" y="197" fill="#5F6368">RTI frame shape</text>
+    <text x="195" y="177" font-weight="bold">FIRQ mask</text><text x="195" y="197" fill="#5F6368">1 blocks FIRQ</text>
+    <text x="281" y="177" font-weight="bold">Half carry</text><text x="281" y="197" fill="#5F6368">bit 3 carry</text>
+    <text x="367" y="177" font-weight="bold">IRQ mask</text><text x="367" y="197" fill="#5F6368">1 blocks IRQ</text>
+    <text x="453" y="177" font-weight="bold">Negative</text><text x="453" y="197" fill="#5F6368">top result bit</text>
+    <text x="539" y="177" font-weight="bold">Zero</text><text x="539" y="197" fill="#5F6368">result is zero</text>
+    <text x="625" y="177" font-weight="bold">Overflow</text><text x="625" y="197" fill="#5F6368">signed overflow</text>
+    <text x="711" y="177" font-weight="bold">Carry</text><text x="711" y="197" fill="#5F6368">carry or borrow</text>
+  </g>
+  <line x1="66" y1="225" x2="410" y2="225" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="238" y="247" text-anchor="middle" fill="#5F6368">control and interrupt state</text>
+  <line x1="410" y1="225" x2="754" y2="225" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="582" y="247" text-anchor="middle" fill="#5F6368">arithmetic result state</text>
+  <text x="410" y="295" text-anchor="middle" fill="#202124">Unsigned branches use C and Z; signed branches compare N with V and also use Z.</text>
+</svg>

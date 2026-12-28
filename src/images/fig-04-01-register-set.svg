@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="500" viewBox="0 0 820 500" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <title>The MC6809 programmer-visible register set</title>
+  <rect width="820" height="500" fill="#FFFFFF"/>
+  <text x="410" y="34" text-anchor="middle" font-size="20" font-weight="bold" fill="#202124">MC6809 programmer-visible registers</text>
+
+  <text x="42" y="75" font-weight="bold" fill="#202124">Accumulators</text>
+  <rect x="42" y="90" width="286" height="72" rx="8" fill="#E8F0FE" stroke="#5F6368" stroke-width="1.5"/>
+  <line x1="185" y1="90" x2="185" y2="162" stroke="#5F6368"/>
+  <text x="113" y="119" text-anchor="middle" font-size="18" font-weight="bold" fill="#202124">A</text>
+  <text x="256" y="119" text-anchor="middle" font-size="18" font-weight="bold" fill="#202124">B</text>
+  <text x="113" y="144" text-anchor="middle" fill="#5F6368">high byte</text>
+  <text x="256" y="144" text-anchor="middle" fill="#5F6368">low byte</text>
+  <path d="M 50 178 v 12 h 270 v -12" fill="none" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="185" y="214" text-anchor="middle" font-weight="bold" fill="#202124">D = A:B (16 bits)</text>
+
+  <text x="374" y="75" font-weight="bold" fill="#202124">Address and stack registers</text>
+  <g stroke="#5F6368" stroke-width="1.5">
+    <rect x="374" y="90" width="184" height="56" rx="7" fill="#E6F4EA"/>
+    <rect x="580" y="90" width="184" height="56" rx="7" fill="#E6F4EA"/>
+    <rect x="374" y="162" width="184" height="56" rx="7" fill="#FFF4E5"/>
+    <rect x="580" y="162" width="184" height="56" rx="7" fill="#FFF4E5"/>
+    <rect x="477" y="234" width="184" height="56" rx="7" fill="#E8F0FE"/>
+  </g>
+  <g text-anchor="middle" fill="#202124">
+    <text x="466" y="114" font-size="18" font-weight="bold">X</text><text x="466" y="135" fill="#5F6368">index · 16 bits</text>
+    <text x="672" y="114" font-size="18" font-weight="bold">Y</text><text x="672" y="135" fill="#5F6368">index · 16 bits</text>
+    <text x="466" y="186" font-size="18" font-weight="bold">U</text><text x="466" y="207" fill="#5F6368">user stack · 16 bits</text>
+    <text x="672" y="186" font-size="18" font-weight="bold">S</text><text x="672" y="207" fill="#5F6368">hardware stack · 16 bits</text>
+    <text x="569" y="258" font-size="18" font-weight="bold">PC</text><text x="569" y="279" fill="#5F6368">program counter · 16 bits</text>
+  </g>
+
+  <text x="42" y="324" font-weight="bold" fill="#202124">Page and status registers</text>
+  <rect x="42" y="340" width="286" height="72" rx="8" fill="#F1F3F4" stroke="#5F6368" stroke-width="1.5"/>
+  <line x1="185" y1="340" x2="185" y2="412" stroke="#5F6368"/>
+  <text x="113" y="369" text-anchor="middle" font-size="18" font-weight="bold" fill="#202124">DP</text>
+  <text x="113" y="394" text-anchor="middle" fill="#5F6368">direct page · 8 bits</text>
+  <text x="256" y="369" text-anchor="middle" font-size="18" font-weight="bold" fill="#202124">CC</text>
+  <text x="256" y="394" text-anchor="middle" fill="#5F6368">condition codes · 8 bits</text>
+
+  <rect x="374" y="340" width="390" height="72" rx="8" fill="#F1F3F4" stroke="#5F6368" stroke-width="1.5"/>
+  <text x="569" y="370" text-anchor="middle" font-weight="bold" fill="#202124">All addresses are 16 bits</text>
+  <text x="569" y="395" text-anchor="middle" fill="#5F6368">16-bit values use big-endian byte order.</text>
+  <text x="42" y="459" fill="#5F6368">A and B can work independently or form D; D is an alias, not separate storage.</text>
+</svg>

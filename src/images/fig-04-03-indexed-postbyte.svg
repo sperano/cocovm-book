@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>The two forms of the MC6809 indexed-addressing postbyte and their submodes</title>
+  <rect width="900" height="600" fill="#FFFFFF"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="bold" fill="#202124">Indexed-addressing postbyte</text>
+
+  <text x="42" y="73" font-weight="bold" fill="#202124">Compact constant offset</text>
+  <g stroke="#5F6368" stroke-width="1.5">
+    <rect x="42" y="88" width="95" height="58" fill="#F1F3F4"/><rect x="137" y="88" width="190" height="58" fill="#E8F0FE"/><rect x="327" y="88" width="475" height="58" fill="#E6F4EA"/>
+  </g>
+  <g text-anchor="middle" fill="#202124">
+    <text x="89" y="123" font-size="20" font-weight="bold">0</text><text x="232" y="113" font-size="18" font-weight="bold">rr</text><text x="232" y="134" fill="#5F6368">base register</text>
+    <text x="564" y="113" font-size="18" font-weight="bold">nnnnn</text><text x="564" y="134" fill="#5F6368">signed offset −16…+15</text>
+  </g>
+  <text x="42" y="170" fill="#5F6368">Effective address = R + sign-extended nnnnn. This form cannot be indirect.</text>
+
+  <text x="42" y="215" font-weight="bold" fill="#202124">Full form</text>
+  <g stroke="#5F6368" stroke-width="1.5">
+    <rect x="42" y="230" width="95" height="58" fill="#F1F3F4"/><rect x="137" y="230" width="190" height="58" fill="#E8F0FE"/><rect x="327" y="230" width="95" height="58" fill="#FFF4E5"/><rect x="422" y="230" width="380" height="58" fill="#E6F4EA"/>
+  </g>
+  <g text-anchor="middle" fill="#202124">
+    <text x="89" y="265" font-size="20" font-weight="bold">1</text><text x="232" y="255" font-size="18" font-weight="bold">rr</text><text x="232" y="276" fill="#5F6368">base register</text>
+    <text x="374" y="255" font-size="18" font-weight="bold">i</text><text x="374" y="276" fill="#5F6368">indirect</text>
+    <text x="612" y="255" font-size="18" font-weight="bold">mmmm</text><text x="612" y="276" fill="#5F6368">submode</text>
+  </g>
+
+  <rect x="42" y="319" width="215" height="57" rx="7" fill="#E8F0FE" stroke="#5F6368"/><text x="149" y="343" text-anchor="middle" font-weight="bold" fill="#202124">rr selects R</text><text x="149" y="363" text-anchor="middle" fill="#5F6368">00 X · 01 Y · 10 U · 11 S</text>
+  <rect x="275" y="319" width="527" height="57" rx="7" fill="#FFF4E5" stroke="#5F6368"/><text x="538" y="343" text-anchor="middle" font-weight="bold" fill="#202124">i = 1 follows a 16-bit pointer at the computed address</text><text x="538" y="363" text-anchor="middle" fill="#5F6368">The brackets in assembler notation mark this extra memory read.</text>
+
+  <text x="42" y="414" font-weight="bold" fill="#202124">mmmm chooses how the first address is made</text>
+  <g fill="#F1F3F4" stroke="#5F6368">
+    <rect x="42" y="430" width="190" height="58" rx="6"/><rect x="247" y="430" width="190" height="58" rx="6"/><rect x="452" y="430" width="190" height="58" rx="6"/><rect x="657" y="430" width="190" height="58" rx="6"/>
+    <rect x="42" y="502" width="190" height="58" rx="6"/><rect x="247" y="502" width="190" height="58" rx="6"/><rect x="452" y="502" width="190" height="58" rx="6"/><rect x="657" y="502" width="190" height="58" rx="6"/>
+  </g>
+  <g text-anchor="middle" fill="#202124">
+    <text x="137" y="454" font-weight="bold">0000 / 0001</text><text x="137" y="476">,R+ · ,R++</text>
+    <text x="342" y="454" font-weight="bold">0010 / 0011</text><text x="342" y="476">,-R · ,--R</text>
+    <text x="547" y="454" font-weight="bold">0100</text><text x="547" y="476">,R</text>
+    <text x="752" y="454" font-weight="bold">0101 / 0110</text><text x="752" y="476">B,R · A,R</text>
+    <text x="137" y="526" font-weight="bold">1000 / 1001</text><text x="137" y="548">8- or 16-bit offset,R</text>
+    <text x="342" y="526" font-weight="bold">1011</text><text x="342" y="548">D,R</text>
+    <text x="547" y="526" font-weight="bold">1100 / 1101</text><text x="547" y="548">8- or 16-bit offset,PCR</text>
+    <text x="752" y="526" font-weight="bold">1111</text><text x="752" y="548">[extended address]</text>
+  </g>
+</svg>
