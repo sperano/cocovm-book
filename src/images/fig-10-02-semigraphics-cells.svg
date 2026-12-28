@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="410" viewBox="0 0 900 410" role="img" aria-labelledby="t d">
+  <title id="t">Semigraphics 4 and 6 cells</title>
+  <desc id="d">An eight by twelve dot character cell split into two columns and either two or three rows, with labeled pattern bits.</desc>
+  <rect width="900" height="410" fill="white"/>
+  <style>text{font-family:sans-serif;fill:#202124}.h{font-size:23px;font-weight:bold}.n{font-size:18px}.s{font-size:14px;fill:#5F6368}.b{stroke:#5F6368;stroke-width:2}</style>
+  <text x="450" y="38" text-anchor="middle" class="h">The same 8 × 12 cell, divided two ways</text>
+  <g transform="translate(145 75)"><text x="120" y="0" text-anchor="middle" class="h">Semigraphics 4</text>
+    <rect class="b" x="0" y="30" width="120" height="120" fill="#E8F0FE"/><rect class="b" x="120" y="30" width="120" height="120" fill="#F1F3F4"/>
+    <rect class="b" x="0" y="150" width="120" height="120" fill="#F1F3F4"/><rect class="b" x="120" y="150" width="120" height="120" fill="#E8F0FE"/>
+    <text x="60" y="97" text-anchor="middle" class="n">bit 3</text><text x="180" y="97" text-anchor="middle" class="n">bit 2</text>
+    <text x="60" y="217" text-anchor="middle" class="n">bit 1</text><text x="180" y="217" text-anchor="middle" class="n">bit 0</text>
+    <text x="120" y="300" text-anchor="middle" class="s">4 × 6 dots per block</text>
+  </g>
+  <g transform="translate(515 75)"><text x="120" y="0" text-anchor="middle" class="h">Semigraphics 6</text>
+    <rect class="b" x="0" y="30" width="120" height="80" fill="#E6F4EA"/><rect class="b" x="120" y="30" width="120" height="80" fill="#F1F3F4"/>
+    <rect class="b" x="0" y="110" width="120" height="80" fill="#F1F3F4"/><rect class="b" x="120" y="110" width="120" height="80" fill="#E6F4EA"/>
+    <rect class="b" x="0" y="190" width="120" height="80" fill="#E6F4EA"/><rect class="b" x="120" y="190" width="120" height="80" fill="#F1F3F4"/>
+    <text x="60" y="78" text-anchor="middle" class="n">bit 5</text><text x="180" y="78" text-anchor="middle" class="n">bit 4</text>
+    <text x="60" y="158" text-anchor="middle" class="n">bit 3</text><text x="180" y="158" text-anchor="middle" class="n">bit 2</text>
+    <text x="60" y="238" text-anchor="middle" class="n">bit 1</text><text x="180" y="238" text-anchor="middle" class="n">bit 0</text>
+    <text x="120" y="300" text-anchor="middle" class="s">4 × 4 dots per block</text>
+  </g>
+</svg>

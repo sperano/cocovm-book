@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500" role="img" aria-labelledby="t d">
+  <title id="t">VDG graphics modes</title>
+  <desc id="d">Eight GM settings arranged by logical resolution, color depth, and total screen storage.</desc>
+  <rect width="1000" height="500" fill="white"/>
+  <style>text{font-family:sans-serif;fill:#202124}.h{font-size:23px;font-weight:bold}.n{font-size:16px}.s{font-size:14px;fill:#5F6368}.b{stroke:#5F6368;stroke-width:2}</style>
+  <text x="500" y="38" text-anchor="middle" class="h">GM2–GM0 selects geometry and packing</text>
+  <g transform="translate(50 70)">
+    <text x="80" y="27" class="n">GM</text><text x="175" y="27" class="n">Mode</text><text x="290" y="27" class="n">Logical pixels</text><text x="500" y="27" class="n">Packing</text><text x="690" y="27" class="n">Storage</text><text x="810" y="27" class="n">BASIC</text>
+    <g transform="translate(0 42)">
+      <rect class="b" width="900" height="42" fill="#E8F0FE"/><text x="80" y="27" class="n">000</text><text x="175" y="27" class="n">CG1</text><text x="290" y="27" class="n">64 × 64</text><text x="500" y="27" class="n">2 bpp · 4 colors</text><text x="690" y="27" class="n">1,024 B</text><text x="810" y="27" class="n">—</text>
+      <rect class="b" y="42" width="900" height="42" fill="#F1F3F4"/><text x="80" y="69" class="n">001</text><text x="175" y="69" class="n">RG1</text><text x="290" y="69" class="n">128 × 64</text><text x="500" y="69" class="n">1 bpp · 2 colors</text><text x="690" y="69" class="n">1,024 B</text><text x="810" y="69" class="n">—</text>
+      <rect class="b" y="84" width="900" height="42" fill="#E8F0FE"/><text x="80" y="111" class="n">010</text><text x="175" y="111" class="n">CG2</text><text x="290" y="111" class="n">128 × 64</text><text x="500" y="111" class="n">2 bpp · 4 colors</text><text x="690" y="111" class="n">2,048 B</text><text x="810" y="111" class="n">—</text>
+      <rect class="b" y="126" width="900" height="42" fill="#F1F3F4"/><text x="80" y="153" class="n">011</text><text x="175" y="153" class="n">RG2</text><text x="290" y="153" class="n">128 × 96</text><text x="500" y="153" class="n">1 bpp · 2 colors</text><text x="690" y="153" class="n">1,536 B</text><text x="810" y="153" class="n">PMODE 0</text>
+      <rect class="b" y="168" width="900" height="42" fill="#E6F4EA"/><text x="80" y="195" class="n">100</text><text x="175" y="195" class="n">CG3</text><text x="290" y="195" class="n">128 × 96</text><text x="500" y="195" class="n">2 bpp · 4 colors</text><text x="690" y="195" class="n">3,072 B</text><text x="810" y="195" class="n">PMODE 1</text>
+      <rect class="b" y="210" width="900" height="42" fill="#F1F3F4"/><text x="80" y="237" class="n">101</text><text x="175" y="237" class="n">RG3</text><text x="290" y="237" class="n">128 × 192</text><text x="500" y="237" class="n">1 bpp · 2 colors</text><text x="690" y="237" class="n">3,072 B</text><text x="810" y="237" class="n">PMODE 2</text>
+      <rect class="b" y="252" width="900" height="42" fill="#E6F4EA"/><text x="80" y="279" class="n">110</text><text x="175" y="279" class="n">CG6</text><text x="290" y="279" class="n">128 × 192</text><text x="500" y="279" class="n">2 bpp · 4 colors</text><text x="690" y="279" class="n">6,144 B</text><text x="810" y="279" class="n">PMODE 3</text>
+      <rect class="b" y="294" width="900" height="42" fill="#FFF4E5"/><text x="80" y="321" class="n">111</text><text x="175" y="321" class="n">RG6</text><text x="290" y="321" class="n">256 × 192</text><text x="500" y="321" class="n">1 bpp · 2 colors</text><text x="690" y="321" class="n">6,144 B</text><text x="810" y="321" class="n">PMODE 4</text>
+    </g>
+  </g>
+</svg>

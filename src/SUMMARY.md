@@ -22,7 +22,7 @@
 
 # Part IV: Video
 
-- [The MC6847 VDG: Text, Semigraphics, and PMODE]()
+- [The MC6847 VDG: Text, Semigraphics, and PMODE](ch10-the-mc6847-vdg.md)
 - [The GIME: CoCo 3 Graphics]()
 - [Through a Television: Composite Video, Artifacts, and Presentation]()
 
