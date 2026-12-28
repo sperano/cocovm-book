@@ -105,8 +105,8 @@ instruction in the middle of a line. Restoring only the line number would
 repeat the line's early cycles; restoring spent cycles without the sampled
 budget could reinterpret them under a speed latch changed during that line.
 The three fields belong together. Validation rejects a line outside the
-configured field, spent cycles not below the line's sampled budget, or a
-combination that violates the scheduler invariant. Resumability is therefore
+configured field, a sampled budget above the maximum plausible budget, or
+nonzero spent cycles that are not below that budget. Resumability is therefore
 part of saved machine state, not frontend bookkeeping.
 
 ## What Happens at the Right Edge
