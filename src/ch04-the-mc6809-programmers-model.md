@@ -451,9 +451,9 @@ arming, masked `SYNC` wakeups, and CWAI's single saved frame. The ROM disassembl
 test anchors those isolated rules to code the CoCo 3 actually boots.
 
 There is no per-instruction JSON conformance suite for the MC6809 comparable to
-ones available for some other processors. CoCoVM therefore also uses the
-self-checking `cputest` program and trace comparison against XRoar or MAME, as
-described in the source and revisited in Chapter 6, *Trusting the CPU*. The
+ones available for some other processors. CoCoVM's design therefore calls for
+the self-checking `cputest` program and trace comparison against XRoar or MAME,
+as revisited in Chapter 6, *Trusting the CPU*. The
 documented user-mode instruction set is implemented; reserved indexed encodings
 and illegal opcodes remain places where emulator policy must not be mistaken for
 a verified statement about silicon.
