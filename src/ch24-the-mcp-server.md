@@ -509,8 +509,9 @@ claude mcp add --transport http \
   cocovm http://127.0.0.1:6809/mcp
 ```
 
-The credential comes from the caller's environment rather than being copied
-into a project file.
+The shell expands `COCOVM_CONTROL_TOKEN` when the command runs. Claude Code
+stores the resulting header value in its MCP configuration; it does not read
+the environment variable again for later connections.
 
 The following condensed session shows the useful level of conversation. The
 agent writes a three-line program, observes a runtime error, replaces one
