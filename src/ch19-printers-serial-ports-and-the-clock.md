@@ -167,7 +167,7 @@ The host side offers loopback, TCP, and pseudo-terminal endpoints. They are nonb
 
 Pacing remains inside the ACIA even when the endpoint can accept a byte immediately. A transmit-register write begins a timed frame; only its completion makes the byte available to the endpoint and advances transmitter status. Receive bytes likewise enter through the device's polling boundary. This prevents a fast host socket from turning a configured 300-baud guest connection into an instantaneous byte pipe.
 
-Interrupt behavior follows register state rather than endpoint type. Receive-data-full, transmit-data-empty, and modem-input conditions arm sources according to the command register. The Pak turns the ACIA's combined output into CART*, which the cartridge routing covered in [Chapter 17](ch17-cartridges-and-the-multipak.md) carries to the CPU. A status read acknowledges the armed sources; merely reading receive data clears its data and error flags but does not independently clear every possible IRQ cause.
+Interrupt behavior follows register state rather than endpoint type. Receive-data-full, transmit-data-empty, and modem-input conditions arm sources according to the command register. The Pak turns the ACIA's combined output into CART*, which the cartridge routing covered in [Chapter 17](ch17-cartridges-and-the-multi-pak.md) carries to the CPU. A status read acknowledges the armed sources; merely reading receive data clears its data and error flags but does not independently clear every possible IRQ cause.
 
 The model moves whole bytes at frame boundaries, not individual wire levels. It does not synthesize parity or framing errors from host bytes, internal echo returns a complete byte, and the 6551's special 1.5 stop bits for five-bit words are approximated as two. Modem-input edges are sampled on device ticks, CTS is treated as asserted, and a PTY does not provide a physical attachment's DCD behavior. These boundaries preserve software-visible pacing and interrupts without claiming an electrical RS-232 simulation.
 
@@ -175,8 +175,8 @@ The model moves whole bytes at frame boundaries, not individual wire levels. It 
 
 The Disto 4-N-1 presents an OKI MSM6242 real-time clock in the cartridge SCS window. `$FF50` is the nibble-wide data port. A write to `$FF51`, `$FF52`, or `$FF53` selects one of sixteen chip registers; only the low nibble of the latch matters. Reads from `$FF52` and `$FF53` return bit 7 clear, meaning the unmodeled Centronics half of the card is never busy.
 
-![An address latch selects one of the MSM6242's twelve BCD time digits and four control registers for access through the data port.](images/fig-19-05-msm6242-nibbles.svg)
-*Figure 19-5. An address latch selects one of the MSM6242's twelve BCD time digits and four control registers for access through the data port.*
+![An address latch selects one of the MSM6242's twelve BCD time digits, weekday register, and three control registers for access through the data port.](images/fig-19-05-msm6242-nibbles.svg)
+*Figure 19-5. An address latch selects one of the MSM6242's twelve BCD time digits, weekday register, and three control registers for access through the data port.*
 
 Registers 0 through 11 are pairs of binary-coded-decimal digits: seconds, minutes, hours, day, month, and two-digit year, units first. Register 12 is weekday. Registers 13 through 15 are control D, E, and F. Software selects a nibble, then reads or writes `$FF50`; a driver can walk the digits without moving a multi-byte binary value through the bus.
 
