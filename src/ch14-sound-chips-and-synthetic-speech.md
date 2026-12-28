@@ -32,8 +32,8 @@ pub fn write(&mut self, data: u8) {
     } else {
         let r = self.last_reg;
         if r.is_multiple_of(2) && r != REG_NOISE_CTRL {
-            self.regs[r] =
-                (self.regs[r] & 0x00F) | (u16::from(data & 0x3F) << 4);
+            // Tone period: upper 6 of the 10 bits.
+            self.regs[r] = (self.regs[r] & 0x00F) | (u16::from(data & 0x3F) << 4);
         } else {
             self.regs[r] = (self.regs[r] & 0x3F0) | low_nibble;
         }
@@ -68,16 +68,21 @@ fn write(&mut self, addr: u16, val: u8) {
     }
 }
 
+// ...
+
 fn generator_sample(&mut self, dt: f64) -> (f32, f32) {
     let level = self.psg.sample(dt);
     (level, level)
 }
 
+/// Only the bank latch resets — the SN76489A has no reset pin, so the
+/// PSG plays on through a warm reset until software reprograms it, as on
+/// the real cartridge.
 fn reset(&mut self) {
     self.rom.reset();
 }
 ```
-*Listing 14-2. The GMC routes `$FF41` to its PSG, emits centered mono, and leaves the chip running across a warm reset (crates/coco-core/src/cart/gmc.rs, lines 68–88).*
+*Listing 14-2. The GMC routes `$FF41` to its PSG, emits centered mono, and leaves the chip running across a warm reset (crates/coco-core/src/cart/gmc.rs, lines 68–89).*
 
 The reset behavior is easy to miss. The SN76489A has no reset pin on this board, so a machine reset resets the ROM bank latch but not the PSG. A sustained note can therefore continue until software programs silence. At power-on, all four attenuation registers contain zero, their loudest value, so software normally initializes the chip before exposing its output.
 
@@ -85,7 +90,7 @@ CoCoVM mixes the GMC's result as an autonomous generator. [Chapter 13, *Making N
 
 The cartridge's routing contains a known hardware uncertainty. MAME sends the PSG directly to a speaker device and leaves its ordinary cartridge-sound mux input unimplemented. Lacking an independent schematic that settles the physical SND-pin wiring, CoCoVM keeps that behavior and makes the GMC audible independently of SNDEN. This is a stated reference choice, not a claim that the real analog path has been measured.
 
-There is also a digital collision: DriveWire's Becker port uses `$FF41` as its data register. MAME gives Becker decoding precedence, which shadows the PSG write. CoCoVM preserves that bus ordering and prevents both devices from being enabled in the user interface. Letting both consume the byte would invent hardware behavior and make software results depend on an emulator-only fan-out.
+There is also a digital collision: DriveWire's Becker port uses `$FF41` as its status register and `$FF42` as its data register. When Becker support is enabled, its decoding takes precedence and swallows writes to `$FF41`, shadowing the PSG. CoCoVM preserves that bus ordering and prevents both devices from being enabled in the user interface. Letting both consume the byte would invent hardware behavior and make software results depend on an emulator-only fan-out.
 
 ## A Computer Behind Two Registers
 
@@ -179,7 +184,7 @@ fn run_firmware(&mut self) {
     }
 }
 ```
-*Listing 14-4. The cartridge spends an E-cycle budget on complete firmware steps and carries the overshoot (crates/coco-core/src/ssc.rs, lines 240–258).*
+*Listing 14-4. The cartridge spends an E-cycle budget on complete firmware steps and carries the overshoot (crates/coco-core/src/ssc.rs, lines 242–259).*
 
 After the firmware runs, the cartridge advances the AY by twice the E-cycle count and the SP0256 by the original count. This order lets port strobes issued by firmware take effect before the sound chips consume the interval. It then refreshes INT1 in case the speech processor raised a new load request.
 
@@ -257,7 +262,7 @@ A second processor and proprietary ROM make verification tempting to reduce to �
 
 The `tms7000` instruction tests cover each operation family and addressing mode, interrupt entry, memory maps, ports, timer behavior, and stack rules. When the installed cartridge firmware is available, `firmware_boot.rs` runs it for 200,000 cycles. The test requires no illegal opcodes, output-configured ports C and D, a rising BUSY* write, enabled INT3, and more than twenty distinct program counters. That distinguishes a real boot from a tight trap that happens to avoid crashing.
 
-Trace comparison supplies a second reference. The `firmware_trace` example records PC, A, B, ST, SP, and cycle count before instructions. `scripts/ssc-trace-diff.py` aligns that stream with MAME's `tracelog`. Its recorded MAME 0.289 boot comparison matches 32,308 instructions before the reference run's expected timer-phase difference. The script tolerates the documented one-instruction interrupt displacement caused by MAME's fractional timeslice boundaries; it does not silently discard arbitrary mismatches.
+Trace comparison supplies a second reference. The `firmware_trace` example records PC, A, B, ST, SP, and cycle count before instructions. `scripts/ssc-trace-diff.py` aligns that stream with MAME's `tracelog`. Its recorded MAME 0.289 boot comparison is identical for 32,308 instructions with two resynchronizations, up to CoCoVM's injected host byte. The script counts the documented one-instruction interrupt displacements caused by MAME's fractional timeslice boundaries as resynchronizations; it does not silently discard arbitrary mismatches.
 
 Cartridge integration tests exercise host-visible behavior. Handshake tests require `$FF7D` to read `$FF`, the low five status bits and initial ready bits to be set, a `$FF7E` write to make busy immediate, and firmware execution to release it later. Another test overwrites the latch while busy and requires the newest byte to survive. Reset tests distinguish a high level from a falling edge and prove that the edge resets the AY and reboots the firmware.
 
