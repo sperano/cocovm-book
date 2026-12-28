@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="460" viewBox="0 0 960 460" role="img" aria-labelledby="title desc">
   <title id="title">JVC header and two-sided track layout</title>
-  <desc id="desc">An optional zero-to-five-byte JVC header describes sectors per track, sides, size code, first sector ID, and attributes. Data rows then interleave side zero and side one within each track.</desc>
+  <desc id="desc">An optional JVC header has the file length modulo 256, with fields in bytes zero through four. Data rows then interleave side zero and side one within each track.</desc>
   <defs><style>.box{stroke:#5F6368;stroke-width:2}.h{font:bold 18px sans-serif;fill:#202124;text-anchor:middle}.t{font:16px sans-serif;fill:#202124;text-anchor:middle}.s{font:14px sans-serif;fill:#5F6368;text-anchor:middle}.mono{font:15px monospace;fill:#202124;text-anchor:middle}</style></defs>
   <rect width="960" height="460" fill="#fff"/>
   <text class="h" x="480" y="32">Optional JVC header: length = file length mod 256</text>
