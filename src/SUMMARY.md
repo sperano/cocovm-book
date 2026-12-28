@@ -18,7 +18,7 @@
 
 - [The Address Space: SAM and the GIME MMU](ch07-the-address-space.md)
 - [Keeping Time: Clocks, Scanlines, and Interrupts](ch08-keeping-time.md)
-- [The PIAs: Keyboard, Joysticks, and the Lines Between]()
+- [The PIAs: Keyboard, Joysticks, and the Lines Between](ch09-the-pias.md)
 
 # Part IV: Video
 

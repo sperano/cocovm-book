@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-labelledby="t d">
+  <title id="t">MC6821 register model</title><desc id="d">Two identical PIA sides, each with a data or direction register selected by control bit two, a control register, an eight-bit port, C1 edge input, and C2 static output.</desc>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0l8 4-8 4z" fill="#5F6368"/></marker></defs>
+  <rect width="900" height="430" fill="white"/><style>text{font-family:sans-serif;fill:#202124}.h{font-size:22px;font-weight:bold}.n{font-size:16px}.s{font-size:13px;fill:#5F6368}.box{stroke:#5F6368;stroke-width:2}.ln{stroke:#5F6368;stroke-width:2;fill:none;marker-end:url(#a)}</style>
+  <text x="450" y="34" text-anchor="middle" class="h">MC6821</text>
+  <g transform="translate(30 60)"><rect class="box" width="400" height="310" rx="12" fill="#E8F0FE"/><text x="200" y="30" text-anchor="middle" class="h">Side A · offsets 0 and 1</text>
+    <rect class="box" x="30" y="60" width="145" height="66" rx="6" fill="#FFF4E5"/><text class="n" x="102" y="87" text-anchor="middle">DDRA</text><text class="s" x="102" y="108" text-anchor="middle">bit 2 = 0</text>
+    <rect class="box" x="225" y="60" width="145" height="66" rx="6" fill="#E6F4EA"/><text class="n" x="297" y="87" text-anchor="middle">Data A</text><text class="s" x="297" y="108" text-anchor="middle">bit 2 = 1</text>
+    <rect class="box" x="105" y="155" width="190" height="75" rx="6" fill="#F1F3F4"/><text class="n" x="200" y="182" text-anchor="middle">CRA</text><text class="s" x="200" y="203" text-anchor="middle">C1 edge, enable, flag</text><text class="s" x="200" y="220" text-anchor="middle">C2 static level</text>
+    <path class="ln" d="M175 93h42"/><path class="ln" d="M297 126v23"/><path class="ln" d="M295 193h70"/><text class="n" x="370" y="198">CA1</text><path class="ln" d="M295 218h70"/><text class="n" x="370" y="223">CA2</text><path class="ln" d="M297 93h88"/><text class="n" x="385" y="98">PA0–PA7</text><text class="s" x="200" y="275" text-anchor="middle">Data read clears C1/C2 flags</text>
+  </g>
+  <g transform="translate(470 60)"><rect class="box" width="400" height="310" rx="12" fill="#E8F0FE"/><text x="200" y="30" text-anchor="middle" class="h">Side B · offsets 2 and 3</text>
+    <rect class="box" x="30" y="60" width="145" height="66" rx="6" fill="#FFF4E5"/><text class="n" x="102" y="87" text-anchor="middle">DDRB</text><text class="s" x="102" y="108" text-anchor="middle">bit 2 = 0</text>
+    <rect class="box" x="225" y="60" width="145" height="66" rx="6" fill="#E6F4EA"/><text class="n" x="297" y="87" text-anchor="middle">Data B</text><text class="s" x="297" y="108" text-anchor="middle">bit 2 = 1</text>
+    <rect class="box" x="105" y="155" width="190" height="75" rx="6" fill="#F1F3F4"/><text class="n" x="200" y="182" text-anchor="middle">CRB</text><text class="s" x="200" y="203" text-anchor="middle">C1 edge, enable, flag</text><text class="s" x="200" y="220" text-anchor="middle">C2 static level</text>
+    <path class="ln" d="M175 93h42"/><path class="ln" d="M297 126v23"/><path class="ln" d="M295 193h70"/><text class="n" x="370" y="198">CB1</text><path class="ln" d="M295 218h70"/><text class="n" x="370" y="223">CB2</text><path class="ln" d="M297 93h88"/><text class="n" x="385" y="98">PB0–PB7</text><text class="s" x="200" y="275" text-anchor="middle">Handshake and pulse modes omitted</text>
+  </g>
+</svg>
