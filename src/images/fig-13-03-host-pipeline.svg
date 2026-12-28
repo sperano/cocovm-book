@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
+  <title id="title">CoCoVM host audio pipeline</title>
+  <desc id="desc">Stereo frames from the core's scanline grid pass through DC blocking, optional low-pass filtering, gain and volume, a streaming linear resampler, a bounded ring buffer, and the cpal callback to reach the host audio device.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5F6368"/></marker>
+    <style>.box{stroke:#5F6368;stroke-width:2;rx:10}.wire{stroke:#5F6368;stroke-width:2.5;fill:none;marker-end:url(#arrow)}.t{font:17px sans-serif;fill:#202124;text-anchor:middle}.s{font:14px sans-serif;fill:#5F6368;text-anchor:middle}.lane{font:16px sans-serif;fill:#202124;font-weight:bold}</style>
+  </defs>
+  <rect width="1200" height="360" fill="#fff"/>
+  <text class="lane" x="40" y="38">UI / producer thread</text>
+  <rect class="box" x="35" y="90" width="145" height="92" fill="#E8F0FE"/><text class="t" x="107" y="122">Core grid</text><text class="s" x="107" y="146">stereo</text><text class="s" x="107" y="166">about 62.9 kHz</text>
+  <path class="wire" d="M180 136 H215"/>
+  <rect class="box" x="215" y="90" width="135" height="92" fill="#E6F4EA"/><text class="t" x="282" y="122">DC blocker</text><text class="s" x="282" y="151">pole 0.995</text>
+  <path class="wire" d="M350 136 H385"/>
+  <rect class="box" x="385" y="90" width="145" height="92" fill="#E6F4EA"/><text class="t" x="457" y="117">Low-pass</text><text class="s" x="457" y="142">when downsampling</text><text class="s" x="457" y="164">0.45 × device rate</text>
+  <path class="wire" d="M530 136 H565"/>
+  <rect class="box" x="565" y="90" width="135" height="92" fill="#FFF4E5"/><text class="t" x="632" y="122">Gain</text><text class="s" x="632" y="147">master × volume</text><text class="s" x="632" y="167">mute after resample</text>
+  <path class="wire" d="M700 136 H735"/>
+  <rect class="box" x="735" y="90" width="155" height="92" fill="#E8F0FE"/><text class="t" x="812" y="117">Linear resampler</text><text class="s" x="812" y="142">carries fraction</text><text class="s" x="812" y="164">and prior frame</text>
+  <path class="wire" d="M890 136 H925"/>
+  <rect class="box" x="925" y="90" width="145" height="92" fill="#F1F3F4"/><text class="t" x="997" y="122">Ring buffer</text><text class="s" x="997" y="147">250 ms bound</text><text class="s" x="997" y="167">drop oldest</text>
+  <line x1="1095" y1="50" x2="1095" y2="310" stroke="#5F6368" stroke-width="2" stroke-dasharray="8 6"/>
+  <text class="lane" x="1110" y="38">device thread</text>
+  <path class="wire" d="M1070 136 H1125 V225"/>
+  <rect class="box" x="1015" y="225" width="165" height="92" fill="#FFF4E5"/><text class="t" x="1097" y="253">cpal callback</text><text class="s" x="1097" y="276">pop or fade held frame</text><text class="s" x="1097" y="298">map host channels</text>
+  <path class="wire" d="M1015 271 H925"/><path d="M870 241 L925 220 V322 L870 301 Z" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/><path d="M855 248 Q825 271 855 294" fill="none" stroke="#5F6368" stroke-width="3"/><text class="t" x="897" y="345">host device</text>
+  <text class="s" x="995" y="210">mutex boundary</text>
+</svg>
