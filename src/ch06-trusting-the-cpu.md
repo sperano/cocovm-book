@@ -114,13 +114,12 @@ accepted interrupt spends the remaining four-cycle vector sequence. Leaving
 right handler PC and still advance the rest of the machine at the wrong time;
 the cycle assertions catch that second failure.
 
-The suite also records boundaries where references disagree. NMI recognition
-is inhibited after reset until software loads S. CoCoVM treats `LDS`, `LEAS`,
-transfer or exchange into S, `PULU S`, and indexed writeback through S as loads,
-but ordinary stack-pointer movement does not arm NMI. The source comment says
-XRoar and MAME do not choose exactly the same boundary. Tests establish
-CoCoVM's policy; they do not turn that disputed behavior into a claim about
-every physical MC6809.
+The suite also records a boundary the implementation must define. NMI
+recognition is inhibited after reset until software loads S. CoCoVM treats
+`LDS`, `LEAS`, transfer or exchange into S, `PULU S`, and indexed writeback
+through S as loads, but ordinary stack-pointer movement does not arm NMI. Tests
+establish CoCoVM's policy; they do not turn its exact list of arming paths into
+a claim about every physical MC6809.
 
 This is the first limit of family tests: they prove what was written down. A
 missing case is invisible. Code coverage can show that an opcode arm ran, but
@@ -297,7 +296,7 @@ desynchronization or the end of either stream. Every mismatch is attributed to
 the previous row's PC—the instruction that produced the new state—and grouped
 under that address.
 
-![An annotated trace diff from agreement to grouped divergence](images/fig-06-02-trace-diff.svg)
+![A trace diff attributes the first bad state to the preceding PC and groups later mismatches by that producing instruction.](images/fig-06-02-trace-diff.svg)
 *Figure 6-2. A trace diff attributes the first bad state to the preceding PC and groups later mismatches by that producing instruction.*
 
 Grouping is more than presentation. A wrong flag can survive for thousands of
@@ -348,7 +347,7 @@ fn exg_a_x_sets_ff_high() {
     assert_eq!(cycles, 8);
 }
 ```
-*Listing 6-5. The minimized exchange case pins the state and timing a trace must produce (crates/mc6809/tests/stack.rs, lines 172–181).*
+*Listing 6-5. The minimized exchange case pins the state and timing a trace must produce (crates/mc6809/tests/stack.rs, lines 171–182).*
 
 The current regression test in Listing 6-5 supplies the end of that workflow.
 It does not claim that this particular bug was discovered by the trace tool;
