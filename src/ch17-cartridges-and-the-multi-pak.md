@@ -221,9 +221,9 @@ classes:
 
 The third class is easy to overlook. The Deluxe RS-232 Pak decodes its 6551
 ACIA at `$FF68`–`$FF6B` directly from the address bus, and the Sound/Speech
-Cartridge uses `$FF7D`–`$FF7E`. Such reads are broadcast. CoCoVM asks each
-slot in order and returns the first value other than `$FF`; writes reach every
-slot. Two devices decoding the same raw address would contend electrically on
+Cartridge uses `$FF7D`–`$FF7E`. Such reads are broadcast. CoCoVM asks slots in
+order until one returns a value other than `$FF`; writes reach every slot. Two
+devices decoding the same raw address would contend electrically on
 real hardware. The emulator chooses a deterministic first response instead of
 attempting to simulate a bus fight.
 
@@ -325,7 +325,7 @@ pub enum Cart {
     Custom(Box<dyn Cartridge>),
 }
 ```
-*Listing 17-4. The serializable cartridge sum type (crates/coco-core/src/cart/cart_enum.rs, lines 25–60).*
+*Listing 17-4. The serializable cartridge sum type (crates/coco-core/src/cart/cart_enum.rs, lines 25–61).*
 
 Each public method on `Cart` matches the variant and calls the corresponding
 trait method on its concrete payload. Dispatch is static for production
@@ -481,6 +481,5 @@ not share a flat origin. Once those boundaries are explicit, the apparent
 magic of an autostarting pak becomes ordinary routing, state, and edges.
 
 The next chapter follows another cartridge ROM into a much larger storage
-system. [Chapter 18, *Hard Disks and DriveWire*](ch18-hard-disks-and-drivewire.md)
-starts with a block device at `$FF80`, then moves the bytes across a serial
-link to a host service.
+system. Chapter 18, *Hard Disks and DriveWire*, starts with a block device at
+`$FF80`, then moves the bytes across a serial link to a host service.
