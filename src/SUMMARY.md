@@ -41,7 +41,7 @@
 
 # Part VII: The Desktop Application
 
-- [The Frontend: Windows, Frames, and Real Time]()
+- [The Frontend: Windows, Frames, and Real Time](ch20-the-frontend.md)
 - [The Virtual Machine Manager]()
 - [Save States]()
 - [The Debugger]()
