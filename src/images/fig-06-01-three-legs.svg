@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" role="img" aria-labelledby="title desc">
+  <title id="title">The three legs of CPU verification</title>
+  <desc id="desc">Focused family tests, reference traces, and self-checking exercisers support confidence in the CPU core, with the disassembler checking instruction boundaries across them.</desc>
+  <rect width="920" height="620" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <path d="M460 78 L145 480 H775 Z" fill="#F1F3F4"/>
+    <circle cx="460" cy="115" r="92" fill="#E8F0FE"/>
+    <text x="460" y="101" text-anchor="middle" stroke="none" font-size="18">Focused</text>
+    <text x="460" y="126" text-anchor="middle" stroke="none" font-size="18">family tests</text>
+    <text x="460" y="151" text-anchor="middle" stroke="none" font-size="14">results · flags · cycles</text>
+    <circle cx="176" cy="460" r="106" fill="#E6F4EA"/>
+    <text x="176" y="444" text-anchor="middle" stroke="none" font-size="18">Reference</text>
+    <text x="176" y="469" text-anchor="middle" stroke="none" font-size="18">traces</text>
+    <text x="176" y="494" text-anchor="middle" stroke="none" font-size="14">long real execution</text>
+    <circle cx="744" cy="460" r="106" fill="#FFF4E5"/>
+    <text x="744" y="444" text-anchor="middle" stroke="none" font-size="18">Self-checking</text>
+    <text x="744" y="469" text-anchor="middle" stroke="none" font-size="18">exercisers</text>
+    <text x="744" y="494" text-anchor="middle" stroke="none" font-size="14">broad combinations</text>
+    <circle cx="460" cy="340" r="92" fill="white"/>
+    <text x="460" y="331" text-anchor="middle" stroke="none" font-size="20">Confidence</text>
+    <text x="460" y="358" text-anchor="middle" stroke="none" font-size="14">different failures</text>
+    <rect x="215" y="548" width="490" height="46" rx="8" fill="#F1F3F4"/>
+    <text x="460" y="576" text-anchor="middle" stroke="none" font-size="16">Disassembler cross-check: instruction boundaries</text>
+  </g>
+</svg>

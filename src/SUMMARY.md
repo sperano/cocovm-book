@@ -12,7 +12,7 @@
 
 - [The MC6809 Programmer's Model](ch04-the-mc6809-programmers-model.md)
 - [Building the CPU Core](ch05-building-the-cpu-core.md)
-- [Trusting the CPU]()
+- [Trusting the CPU](ch06-trusting-the-cpu.md)
 
 # Part III: Memory, Time, and Glue
 
