@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="650" viewBox="0 0 1040 650" role="img" aria-labelledby="title desc">
+  <title id="title">CPU before and after two performance changes</title>
+  <desc id="desc">Paired horizontal bars show one-core CPU percentages for RGB and TV workloads before and after display reuse, then before and after deadline scheduling. Display reuse changes RGB from 20.77 to 18.63 percent and TV from 30.67 to 25.86 percent. Scheduling changes RGB from 19.71 to 4.21 percent and TV from 27.02 to 5.51 percent.</desc>
+  <rect width="1040" height="650" fill="#ffffff"/>
+  <g font-family="sans-serif" fill="#202124">
+    <text x="520" y="42" text-anchor="middle" font-size="25" font-weight="bold">Matched one-machine CPU comparisons</text>
+    <text x="280" y="88" text-anchor="middle" font-size="21" font-weight="bold">Display reuse</text>
+    <text x="760" y="88" text-anchor="middle" font-size="21" font-weight="bold">Deadline scheduling</text>
+    <text x="280" y="112" text-anchor="middle" font-size="15" fill="#5F6368">presentation cache + reusable TV buffers</text>
+    <text x="760" y="112" text-anchor="middle" font-size="15" fill="#5F6368">manager-focused native workload</text>
+
+    <g stroke="#5F6368" stroke-width="1">
+      <path d="M150 540 H455"/><path d="M630 540 H935"/>
+      <path d="M150 145 V540"/><path d="M630 145 V540"/>
+      <g stroke="#DADCE0">
+        <path d="M237 145 V540"/><path d="M324 145 V540"/><path d="M411 145 V540"/>
+        <path d="M717 145 V540"/><path d="M804 145 V540"/><path d="M891 145 V540"/>
+      </g>
+    </g>
+
+    <g font-size="14" fill="#5F6368" text-anchor="middle">
+      <text x="150" y="562">0%</text><text x="237" y="562">10%</text><text x="324" y="562">20%</text><text x="411" y="562">30%</text>
+      <text x="630" y="562">0%</text><text x="717" y="562">10%</text><text x="804" y="562">20%</text><text x="891" y="562">30%</text>
+    </g>
+
+    <g font-size="17">
+      <text x="138" y="188" text-anchor="end">RGB before</text>
+      <rect x="150" y="166" width="181" height="30" rx="4" fill="#F1F3F4" stroke="#5F6368"/>
+      <text x="340" y="188">20.77%</text>
+      <text x="138" y="232" text-anchor="end">RGB after</text>
+      <rect x="150" y="210" width="162" height="30" rx="4" fill="#E6F4EA" stroke="#5F6368"/>
+      <text x="321" y="232">18.63%</text>
+
+      <text x="138" y="336" text-anchor="end">TV before</text>
+      <rect x="150" y="314" width="267" height="30" rx="4" fill="#F1F3F4" stroke="#5F6368"/>
+      <text x="426" y="336">30.67%</text>
+      <text x="138" y="380" text-anchor="end">TV after</text>
+      <rect x="150" y="358" width="225" height="30" rx="4" fill="#E6F4EA" stroke="#5F6368"/>
+      <text x="384" y="380">25.86%</text>
+
+      <text x="618" y="188" text-anchor="end">RGB before</text>
+      <rect x="630" y="166" width="171" height="30" rx="4" fill="#F1F3F4" stroke="#5F6368"/>
+      <text x="810" y="188">19.71%</text>
+      <text x="618" y="232" text-anchor="end">RGB after</text>
+      <rect x="630" y="210" width="37" height="30" rx="4" fill="#E8F0FE" stroke="#5F6368"/>
+      <text x="676" y="232">4.21%</text>
+
+      <text x="618" y="336" text-anchor="end">TV before</text>
+      <rect x="630" y="314" width="235" height="30" rx="4" fill="#F1F3F4" stroke="#5F6368"/>
+      <text x="874" y="336">27.02%</text>
+      <text x="618" y="380" text-anchor="end">TV after</text>
+      <rect x="630" y="358" width="48" height="30" rx="4" fill="#E8F0FE" stroke="#5F6368"/>
+      <text x="687" y="380">5.51%</text>
+    </g>
+
+    <rect x="155" y="596" width="20" height="20" fill="#F1F3F4" stroke="#5F6368"/>
+    <text x="185" y="612" font-size="15">before</text>
+    <rect x="260" y="596" width="20" height="20" fill="#E6F4EA" stroke="#5F6368"/>
+    <text x="290" y="612" font-size="15">after display reuse</text>
+    <rect x="470" y="596" width="20" height="20" fill="#E8F0FE" stroke="#5F6368"/>
+    <text x="500" y="612" font-size="15">after deadline scheduling</text>
+    <text x="885" y="612" text-anchor="end" font-size="14" fill="#5F6368">one core = 100%</text>
+  </g>
+</svg>
