@@ -17,7 +17,7 @@
 # Part III: Memory, Time, and Glue
 
 - [The Address Space: SAM and the GIME MMU](ch07-the-address-space.md)
-- [Keeping Time: Clocks, Scanlines, and Interrupts]()
+- [Keeping Time: Clocks, Scanlines, and Interrupts](ch08-keeping-time.md)
 - [The PIAs: Keyboard, Joysticks, and the Lines Between]()
 
 # Part IV: Video
