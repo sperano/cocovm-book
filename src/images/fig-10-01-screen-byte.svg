@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="330" viewBox="0 0 900 330" role="img" aria-labelledby="t d">
+  <title id="t">A screen byte in alphanumeric mode</title>
+  <desc id="d">Bit seven selects semigraphics, bit six selects inverse video for text, and bits five through zero select one of 64 glyphs.</desc>
+  <rect width="900" height="330" fill="white"/>
+  <style>text{font-family:sans-serif;fill:#202124}.h{font-size:23px;font-weight:bold}.n{font-size:17px}.s{font-size:14px;fill:#5F6368}.b{stroke:#5F6368;stroke-width:2}</style>
+  <text x="450" y="38" text-anchor="middle" class="h">One byte, two interpretations</text>
+  <g transform="translate(80 75)">
+    <rect class="b" x="0" y="0" width="90" height="72" fill="#FFF4E5"/><rect class="b" x="90" y="0" width="90" height="72" fill="#E6F4EA"/>
+    <rect class="b" x="180" y="0" width="540" height="72" fill="#E8F0FE"/>
+    <text x="45" y="30" text-anchor="middle" class="n">bit 7</text><text x="45" y="54" text-anchor="middle" class="s">A/S</text>
+    <text x="135" y="30" text-anchor="middle" class="n">bit 6</text><text x="135" y="54" text-anchor="middle" class="s">inverse</text>
+    <text x="450" y="30" text-anchor="middle" class="n">bits 5–0</text><text x="450" y="54" text-anchor="middle" class="s">glyph code 0–63</text>
+    <path d="M45 72v46h135" fill="none" stroke="#5F6368" stroke-width="2"/><text x="195" y="123" class="n">0: alphanumeric</text>
+    <path d="M45 72v105h135" fill="none" stroke="#5F6368" stroke-width="2"/><text x="195" y="182" class="n">1: semigraphics; remaining bits become color and blocks</text>
+    <path d="M135 72v164h45" fill="none" stroke="#5F6368" stroke-width="2"/><text x="195" y="241" class="n">Text only: swap foreground and background</text>
+  </g>
+</svg>
