@@ -41,7 +41,7 @@ let lowercase_capable = matches!(generator, AlphaGenerator::MC6847T1 | AlphaGene
 let true_lowercase =
     lowercase_capable && !inverse && ff22 & VDG_GM0_INTEXT != 0 && glyph_code < 0x20;
 ```
-*Listing 10-1. The low six bits form the character code, while chip variant, inverse, and GM0 decide whether the lowercase font range applies (crates/coco-core/src/video/text.rs, lines 42–51 and 115–120, excerpted).*
+*Listing 10-1. The low six bits form the character code, while chip variant, inverse, and GM0 decide whether the lowercase font range applies (crates/coco-core/src/video/text.rs, lines 45–52 and 115–119, excerpted).*
 
 The original MC6847 has 64 internal glyphs. It has uppercase letters, digits, punctuation, and symbols, but no lowercase alphabet. A later CoCo 2B can carry the MC6847T1. On that chip, PIA1 port B bit 4 acts as GM0 in text mode. With GM0 set, inverse clear, and a code below `$20`, the T1 selects one of 32 extra glyphs. Those positions contain lowercase letters and a few symbols. The renderer also swaps foreground and background for this true-lowercase form, following the character map used by the reference implementation.
 
@@ -55,7 +55,7 @@ Set bit 7 in a screen byte and the cell becomes semigraphics. In Semigraphics 4,
 
 Semigraphics 6 divides the same cell into two columns by three rows. Bits 5–0 are the six blocks, and bits 7–6 select a color. There is an electrical catch: bit 7 is also the A/S input that selects semigraphics, so only color codes whose high bit is one can arrive as SG6 cells. CSS chooses which four-color set supplies the result.
 
-![Semigraphics 4 divides a cell into four blocks; Semigraphics 6 divides it into six.](images/fig-10-02-semigraphics-cells.svg)
+![Semigraphics 4 divides an 8 by 12 cell into 2 by 2 blocks, while Semigraphics 6 divides it into 2 by 3.](images/fig-10-02-semigraphics-cells.svg)
 *Figure 10-2. Semigraphics 4 divides an 8 by 12 cell into 2 by 2 blocks, while Semigraphics 6 divides it into 2 by 3.*
 
 ```rust,ignore
@@ -89,7 +89,7 @@ Set A/G, PIA1 port B bit 7, and the VDG treats the stream as packed pixels. GM2�
 
 Color BASIC exposes only five of those combinations as `PMODE 0` through `PMODE 4`. `PMODE 0` is RG2, `PMODE 1` is CG3, `PMODE 2` is RG3, `PMODE 3` is CG6, and `PMODE 4` is RG6. The lower GM values, CG1 through CG2 and RG1, remain reachable by direct register programming.
 
-![The eight GM decodes range from 64 by 64 four-color graphics to 256 by 192 two-color graphics.](images/fig-10-03-graphics-modes.svg)
+![The VDG graphics modes differ in logical resolution, packed color depth, and screen storage.](images/fig-10-03-graphics-modes.svg)
 *Figure 10-3. The VDG graphics modes differ in logical resolution, packed color depth, and screen storage.*
 
 | GM2–GM0 | VDG mode | Color BASIC | Logical image | Colors | Bytes per row | Screen bytes |
@@ -135,7 +135,7 @@ Software programs every SAM bit by writing an address. From `$FFC0` through `$FF
 
 The SAM does not receive a convenient byte index from the VDG. It observes only changes of DA0. When the logical request toggles that low address bit, the SAM advances its low nibble. Carries pass through X and Y divider phases selected by V. Horizontal sync clears part of the counter and may generate another carry. Field sync reloads the F-derived base and clears both divider phases.
 
-![DA0 edges advance the SAM low counter; V-selected X and Y dividers control carries into successive rows.](images/fig-10-04-sam-video-counter.svg)
+![The SAM reconstructs video addresses from DA0 transitions, horizontal sync, and V-selected divider phases.](images/fig-10-04-sam-video-counter.svg)
 *Figure 10-4. The SAM reconstructs video addresses from DA0 transitions, horizontal sync, and V-selected divider phases.*
 
 ```rust,ignore
@@ -217,11 +217,11 @@ The chapter does not reproduce a ROM dump or a manual scan. It describes the tab
 
 ## Pixel Probes and Address Sequences
 
-The verification suite works at two layers. `tests/sam_video_stream.rs` treats the SAM stream as a deterministic sequence generator. It proves that repeated DA0 levels do not advance, numeric skips do not make the counter catch up, field reset restores the base and divider phases, V=1 and V=2 repeat rows at their expected cadence, V=7 ignores horizontal sync, and all eight stock GM/V pairings produce contiguous logical rows.
+The verification suite works at two layers. `crates/coco-core/tests/sam_video_stream.rs` treats the SAM stream as a deterministic sequence generator. It proves that repeated DA0 levels do not advance, numeric skips do not make the counter catch up, field reset restores the base and divider phases, V=1 and V=2 repeat rows at their expected cadence, V=7 ignores horizontal sync, and all eight stock GM/V pairings produce contiguous logical rows.
 
-Exact mismatch tests are especially useful. For V=3 with 32 requests, the expected address list is `$0000` through `$000F` twice, followed on the next line by `$0010` through `$001F` twice. `tests/render_coco12/graphics_stream.rs` carries that sequence through a complete `Machine`, writes different bits at the first and seventeenth bytes, runs a field, and probes the rendered pixels to prove that the second half rereads the first.
+Exact mismatch tests are especially useful. For V=3 with 32 requests, the expected address list is `$0000` through `$000F` twice, followed on the next line by `$0010` through `$001F` twice. `crates/coco-core/tests/render_coco12/graphics_stream.rs` carries that sequence through a complete `Machine`, writes different bits at the first and seventeenth bytes, runs a field, and probes the rendered pixels to prove that the second half rereads the first.
 
-The files under `tests/render_coco12/` probe colors, borders, fonts, lowercase, semigraphics, and machine variants. They check exact RGBA values from the fixed palette rather than merely asking whether a pixel is nonblack. They compare complete 8 by 12 glyph bitmaps for the original MC6847, the T1, and the GIME. They distinguish SG6's middle-third band from SG4's upper half. They also verify that a CoCo 3 compatible field uses the GIME font rather than either VDG font.
+The files under `crates/coco-core/tests/render_coco12/` probe colors, borders, fonts, lowercase, semigraphics, and machine variants. They check exact RGBA values from the fixed palette rather than merely asking whether a pixel is nonblack. They compare complete 8 by 12 glyph bitmaps for the original MC6847, the T1, and the GIME. They distinguish SG6's middle-third band from SG4's upper half. They also verify that a CoCo 3 compatible field uses the GIME font rather than either VDG font.
 
 These tests support narrow claims. They show that CoCoVM implements its recorded reference behavior and that the pieces remain connected through the machine. They do not verify every MC6847 family mode on physical hardware. Semigraphics 8, 12, and 24 remain absent; T1 secondary inversion remains absent; plain-chip external character ROM remains absent; and CoCo 1/2 mid-field effects remain limited by snapshot rendering.
 
