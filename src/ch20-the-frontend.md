@@ -246,6 +246,9 @@ The device icons are painted vectors rather than font glyphs or image files. Thi
 A counter change is instantaneous, so drawing it for only one host update would produce an easy-to-miss flicker. `ActivityLatch` stretches a change into a 200 ms pulse. Its first observation merely records the current value. That rule matters after loading a state: a restored counter of 40,000 does not falsely claim that 40,000 bytes just moved. Later changes in either direction light the icon, because loading an older state can legitimately make a counter decrease.
 
 ```rust,ignore
+impl ActivityLatch {
+    /// Observe the current value of the counter this latch is tracking,
+    /// returning whether the icon should draw active (see the type doc for the rules).
 pub(crate) fn observe(&mut self, count: u64) -> bool {
     self.observe_at(count, std::time::Instant::now())
 }
@@ -267,6 +270,7 @@ fn observe_at(&mut self, count: u64, now: std::time::Instant) -> bool {
     self.last_change
         .is_some_and(|t| now.duration_since(t) < ACTIVITY_HOLD)
 }
+}
 ```
 *Listing 20-7. An activity latch turns a counter transition into a visible, clock-bounded pulse (crates/coco-egui/src/status_icons.rs, lines 104–128).*
 
@@ -279,6 +283,8 @@ Scheduling changes need two kinds of evidence. Deterministic tests inject instan
 Native measurement answers a different question: whether those rules reduce work on a real desktop while the guest keeps advancing. The published scheduling comparison uses three fresh-process captures per revision and workload, each with a three-second warmup and a ten-second measurement window. In its manager-focused BASIC/RGB fixture, median process CPU changes from 19.71% to 4.21%, manager UI callbacks from 89.69 to 13.18 per second, and guest cadence from 59.97 to 59.98 fields per second. Four BASIC/RGB VMs change from 34.08% to 11.19% while retaining 239.56 aggregate fields per second after the change.
 
 Those numbers describe the measured fixtures, not a promise that every machine uses 4% CPU. Default-TV presentation costs more than RGB, active cartridges and audio devices add work, and host hardware differs. The results also do not measure physical monitor presents, GPU submissions, or input-to-photon latency. Application callback and texture-upload counts are proxies for frontend work. Native automation could not establish a minimized-window transition, so deterministic tests provide that coverage.
+
+Chapter 26, *Performance*, returns to the measurement harnesses, their before-and-after results, and the work they cannot measure.
 
 Audio results deserve the same restraint. The captures report fewer missing frames in several workloads and no overflow frames, but missing-frame counts vary between repetitions. The cushion is protection against ordinary callback jitter, not a guarantee against every host stall. That qualification matches the implementation: field debt is bounded precisely because the frontend chooses recovery over an impossible attempt to replay all lost time.
 
