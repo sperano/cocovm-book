@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="560" viewBox="0 0 820 560" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>The full and fast MC6809 interrupt stack frames</title>
+  <rect width="820" height="560" fill="#FFFFFF"/>
+  <text x="410" y="35" text-anchor="middle" font-size="20" font-weight="bold" fill="#202124">Interrupt frames on the S stack</text>
+  <text x="230" y="72" text-anchor="middle" font-weight="bold" fill="#202124">Full frame · E = 1 · 12 bytes</text>
+  <text x="615" y="72" text-anchor="middle" font-weight="bold" fill="#202124">FIRQ frame · E = 0 · 3 bytes</text>
+
+  <g stroke="#5F6368" stroke-width="1.2" text-anchor="middle">
+    <rect x="125" y="92" width="210" height="32" fill="#FFF4E5"/><rect x="125" y="124" width="210" height="32" fill="#E8F0FE"/><rect x="125" y="156" width="210" height="32" fill="#E8F0FE"/><rect x="125" y="188" width="210" height="32" fill="#F1F3F4"/>
+    <rect x="125" y="220" width="210" height="45" fill="#E6F4EA"/><rect x="125" y="265" width="210" height="45" fill="#E6F4EA"/><rect x="125" y="310" width="210" height="45" fill="#FFF4E5"/><rect x="125" y="355" width="210" height="45" fill="#E8F0FE"/>
+    <rect x="510" y="92" width="210" height="32" fill="#FFF4E5"/><rect x="510" y="124" width="210" height="45" fill="#E8F0FE"/>
+  </g>
+  <g text-anchor="middle" fill="#202124">
+    <text x="230" y="114"><tspan font-weight="bold">CC</tspan> (E set)</text><text x="230" y="146"><tspan font-weight="bold">A</tspan></text><text x="230" y="178"><tspan font-weight="bold">B</tspan></text><text x="230" y="210"><tspan font-weight="bold">DP</tspan></text>
+    <text x="230" y="247"><tspan font-weight="bold">X</tspan> · high byte, low byte</text><text x="230" y="292"><tspan font-weight="bold">Y</tspan> · high byte, low byte</text><text x="230" y="337"><tspan font-weight="bold">U</tspan> · high byte, low byte</text><text x="230" y="382"><tspan font-weight="bold">PC</tspan> · high byte, low byte</text>
+    <text x="615" y="114"><tspan font-weight="bold">CC</tspan> (E clear)</text><text x="615" y="151"><tspan font-weight="bold">PC</tspan> · high byte, low byte</text>
+  </g>
+
+  <g fill="#5F6368">
+    <path d="M 94 92 l 8 12 h -6 v 296 h 6 l -8 12 l -8 -12 h 6 v -296 h -6 z"/>
+    <path d="M 479 92 l 8 12 h -6 v 65 h 6 l -8 12 l -8 -12 h 6 v -65 h -6 z"/>
+  </g>
+  <text x="75" y="252" transform="rotate(-90 75 252)" text-anchor="middle" fill="#5F6368">increasing addresses</text>
+  <text x="460" y="136" transform="rotate(-90 460 136)" text-anchor="middle" fill="#5F6368">addresses</text>
+  <text x="115" y="114" text-anchor="end" fill="#5F6368">S →</text><text x="500" y="114" text-anchor="end" fill="#5F6368">S →</text>
+
+  <rect x="88" y="453" width="644" height="70" rx="8" fill="#F1F3F4" stroke="#5F6368"/>
+  <text x="410" y="481" text-anchor="middle" font-weight="bold" fill="#202124">RTI pulls CC first, then lets E choose the rest</text>
+  <text x="410" y="505" text-anchor="middle" fill="#5F6368">E = 1 restores A, B, DP, X, Y, U, and PC. E = 0 restores only PC.</text>
+</svg>
