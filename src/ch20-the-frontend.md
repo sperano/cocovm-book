@@ -249,27 +249,27 @@ A counter change is instantaneous, so drawing it for only one host update would 
 impl ActivityLatch {
     /// Observe the current value of the counter this latch is tracking,
     /// returning whether the icon should draw active (see the type doc for the rules).
-pub(crate) fn observe(&mut self, count: u64) -> bool {
-    self.observe_at(count, std::time::Instant::now())
-}
-
-/// [`Self::observe`] with an injected clock reading, so tests can
-/// control time directly instead of sleeping.
-fn observe_at(&mut self, count: u64, now: std::time::Instant) -> bool {
-    match self.last {
-        None => {
-            // First-ever observation: prime only, never light.
-            self.last = Some(count);
-        }
-        Some(last) if last != count => {
-            self.last = Some(count);
-            self.last_change = Some(now);
-        }
-        _ => {}
+    pub(crate) fn observe(&mut self, count: u64) -> bool {
+        self.observe_at(count, std::time::Instant::now())
     }
-    self.last_change
-        .is_some_and(|t| now.duration_since(t) < ACTIVITY_HOLD)
-}
+
+    /// [`Self::observe`] with an injected clock reading, so tests can
+    /// control time directly instead of sleeping.
+    fn observe_at(&mut self, count: u64, now: std::time::Instant) -> bool {
+        match self.last {
+            None => {
+                // First-ever observation: prime only, never light.
+                self.last = Some(count);
+            }
+            Some(last) if last != count => {
+                self.last = Some(count);
+                self.last_change = Some(now);
+            }
+            _ => {}
+        }
+        self.last_change
+            .is_some_and(|t| now.duration_since(t) < ACTIVITY_HOLD)
+    }
 }
 ```
 *Listing 20-7. An activity latch turns a counter transition into a visible, clock-bounded pulse (crates/coco-egui/src/status_icons.rs, lines 104–128).*
