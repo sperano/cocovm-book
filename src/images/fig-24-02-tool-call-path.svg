@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" role="img" aria-labelledby="title desc">
+  <title id="title">A tool call from client to frame loop and back</title>
+  <desc id="desc">A sequence diagram shows the MCP client, connection worker, bounded queue, manager frame loop, and VM exchanging a request and reply.</desc>
+  <rect width="1000" height="520" fill="#ffffff"/>
+  <g font-family="sans-serif" fill="#202124" text-anchor="middle">
+    <g stroke="#5F6368" stroke-width="2">
+      <rect x="35" y="30" width="150" height="50" rx="8" fill="#E8F0FE"/><rect x="230" y="30" width="165" height="50" rx="8" fill="#F1F3F4"/>
+      <rect x="440" y="30" width="120" height="50" rx="8" fill="#FFF4E5"/><rect x="605" y="30" width="180" height="50" rx="8" fill="#E6F4EA"/>
+      <rect x="830" y="30" width="135" height="50" rx="8" fill="#E8F0FE"/>
+    </g>
+    <text x="110" y="61" font-size="17" font-weight="bold">MCP client</text><text x="312" y="52" font-size="17" font-weight="bold">Connection</text><text x="312" y="70" font-size="14">worker</text>
+    <text x="500" y="52" font-size="17" font-weight="bold">Bounded</text><text x="500" y="70" font-size="14">queue</text>
+    <text x="695" y="52" font-size="17" font-weight="bold">Manager frame loop</text><text x="897" y="61" font-size="17" font-weight="bold">VM</text>
+  </g>
+  <g stroke="#9AA0A6" stroke-width="1.5" stroke-dasharray="6 6"><path d="M110 80v390"/><path d="M312 80v390"/><path d="M500 80v390"/><path d="M695 80v390"/><path d="M897 80v390"/></g>
+  <g font-family="sans-serif" font-size="14" fill="#202124">
+    <g stroke="#5F6368" stroke-width="2" fill="none"><path d="M110 120h194"/><path d="M294 113l10 7-10 7"/></g><text x="207" y="111" text-anchor="middle">HTTP tools/call</text>
+    <g stroke="#5F6368" stroke-width="2" fill="none"><path d="M312 180h180"/><path d="M482 173l10 7-10 7"/></g><text x="402" y="171" text-anchor="middle">try_send(Incoming)</text>
+    <path d="M325 205h-26v88h26" fill="#F1F3F4" stroke="#5F6368" stroke-width="1.5"/><text x="280" y="242" text-anchor="end">wait on</text><text x="280" y="260" text-anchor="end">reply channel</text>
+    <g stroke="#5F6368" stroke-width="2" fill="none"><path d="M500 235h187"/><path d="M677 228l10 7-10 7"/></g><text x="593" y="226" text-anchor="middle">drain, at most 8/update</text>
+    <g stroke="#5F6368" stroke-width="2" fill="none"><path d="M695 300h194"/><path d="M879 293l10 7-10 7"/></g><text x="792" y="291" text-anchor="middle">apply action / run fields</text>
+    <g stroke="#5F6368" stroke-width="2" fill="none"><path d="M897 350H703"/><path d="M713 343l-10 7 10 7"/></g><text x="800" y="341" text-anchor="middle">result or condition met</text>
+    <g stroke="#5F6368" stroke-width="2" fill="none"><path d="M695 405H320"/><path d="M330 398l-10 7 10 7"/></g><text x="507" y="396" text-anchor="middle">ReplyHandle.reply(Response)</text>
+    <g stroke="#5F6368" stroke-width="2" fill="none"><path d="M312 455H118"/><path d="M128 448l-10 7 10 7"/></g><text x="215" y="446" text-anchor="middle">JSON-RPC result</text>
+  </g>
+</svg>

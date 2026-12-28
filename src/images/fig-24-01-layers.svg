@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">The protocol layers from HTTP to the virtual machine</title>
+  <desc id="desc">Five stacked boxes show HTTP, JSON-RPC, MCP, the control backend, and the manager and VM.</desc>
+  <rect width="900" height="520" fill="#ffffff"/>
+  <g font-family="sans-serif" text-anchor="middle">
+    <rect x="170" y="35" width="560" height="70" rx="10" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/>
+    <text x="450" y="65" font-size="21" fill="#202124" font-weight="bold">Streamable HTTP</text>
+    <text x="450" y="89" font-size="15" fill="#5F6368">POST /mcp · sessions · Origin and bearer-token guards</text>
+    <rect x="170" y="125" width="560" height="70" rx="10" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/>
+    <text x="450" y="155" font-size="21" fill="#202124" font-weight="bold">JSON-RPC 2.0</text>
+    <text x="450" y="179" font-size="15" fill="#5F6368">request IDs · methods · results · errors</text>
+    <rect x="170" y="215" width="560" height="70" rx="10" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/>
+    <text x="450" y="245" font-size="21" fill="#202124" font-weight="bold">Model Context Protocol</text>
+    <text x="450" y="269" font-size="15" fill="#5F6368">initialize · tools · screen resources · schemas</text>
+    <rect x="170" y="305" width="560" height="70" rx="10" fill="#E6F4EA" stroke="#5F6368" stroke-width="2"/>
+    <text x="450" y="335" font-size="21" fill="#202124" font-weight="bold">Control backend</text>
+    <text x="450" y="359" font-size="15" fill="#5F6368">Request / Reply · bounded queue · thread crossing</text>
+    <rect x="170" y="395" width="560" height="85" rx="10" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/>
+    <text x="450" y="430" font-size="21" fill="#202124" font-weight="bold">Manager and virtual machine</text>
+    <text x="450" y="456" font-size="15" fill="#5F6368">lifecycle · input · media · memory · debugger · frames</text>
+    <g stroke="#5F6368" stroke-width="2" fill="none">
+      <path d="M450 105v20"/><path d="M442 117l8 8 8-8"/>
+      <path d="M450 195v20"/><path d="M442 207l8 8 8-8"/>
+      <path d="M450 285v20"/><path d="M442 297l8 8 8-8"/>
+      <path d="M450 375v20"/><path d="M442 387l8 8 8-8"/>
+    </g>
+  </g>
+</svg>
