@@ -36,5 +36,5 @@
   <text x="238" y="247" text-anchor="middle" fill="#5F6368">control and interrupt state</text>
   <line x1="410" y1="225" x2="754" y2="225" stroke="#5F6368" stroke-width="1.5"/>
   <text x="582" y="247" text-anchor="middle" fill="#5F6368">arithmetic result state</text>
-  <text x="410" y="295" text-anchor="middle" fill="#202124">Unsigned branches use C and Z; signed branches compare N with V and also use Z.</text>
+  <text x="410" y="295" text-anchor="middle" fill="#202124">Unsigned branches use C and Z; signed branches compare N with V; BGT and BLE also use Z.</text>
 </svg>

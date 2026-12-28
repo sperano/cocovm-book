@@ -158,7 +158,7 @@ nibble selects the calculation:
 - Extended indirect reads a 16-bit pointer from the absolute address that
   follows the postbyte; its syntax is `[$1234]`.
 
-![The two indexed-postbyte layouts and full-form submodes](images/fig-04-03-indexed-postbyte.svg)
+![The indexed postbyte and its submodes.](images/fig-04-03-indexed-postbyte.svg)
 *Figure 4-3. The indexed postbyte and its submodes.*
 
 The timing cost depends on the form. `,R` adds no indexed cycles to an
@@ -294,20 +294,20 @@ instructions. NMI is non-maskable once armed. IRQ obeys I, and FIRQ obeys F.
 `SWI`, `SWI2`, and `SWI3` always enter through their respective vectors. Reset
 has its own vector but does not stack an interrupted context.
 
-The vectors occupy the final fourteen bytes of the 16-bit address space. Each
-is a big-endian address read from a fixed pair:
-
-![The MC6809 vectors from SWI3 through reset](images/fig-04-05-vector-table.svg)
-*Figure 4-5. The vector table at the top of memory.*
-
 IRQ, NMI, and SWI save a *full frame* on S. The processor sets E and pushes PC,
 U, Y, X, DP, B, A, and CC, twelve bytes total. FIRQ is fast because it clears E
 and saves only PC and CC, three bytes total. Its handler must preserve any other
 registers it changes. Figure 4-4 shows the memory layout after the pushes have
 finished; S points at CC in either frame.
 
-![The full and fast interrupt stack frames](images/fig-04-04-interrupt-stack-frames.svg)
+![Full and FIRQ interrupt stack frames on S.](images/fig-04-04-interrupt-stack-frames.svg)
 *Figure 4-4. Full and FIRQ interrupt stack frames on S.*
+
+The vectors occupy the final fourteen bytes of the 16-bit address space. Each
+is a big-endian address read from a fixed pair:
+
+![The vector table at the top of memory.](images/fig-04-05-vector-table.svg)
+*Figure 4-5. The vector table at the top of memory.*
 
 `RTI` first pulls CC. If the restored E bit is set, it pulls the rest of the full
 frame; otherwise it pulls only PC. This lets the same return instruction handle
@@ -361,7 +361,7 @@ fn enter_interrupt(
     self.state = State::Running;
 }
 ```
-*Listing 4-3. Full versus fast interrupt entry, with CWAI's already-stacked frame (crates/mc6809/src/lib.rs, lines 286–313).*
+*Listing 4-3. Full versus fast interrupt entry, with CWAI's already-stacked frame (crates/mc6809/src/lib.rs, lines 288–313).*
 
 The check for `State::Waiting` is the CWAI rule in code: skip the second push.
 The `entire` argument chooses both E and the mask passed to the shared stack
@@ -403,14 +403,16 @@ test checks that vector, decodes the opening sequence, and advances by each
 decoded instruction length so a bad length cannot silently move the next decode
 into an operand.
 
-```asm
-$8C1B  ORCC #$50
-$8C1D  LDA  #$0A
-$8C1F  STA  $FF90
-$8C22  CLR  $FFDE
-$8C25  JMP  $C000
+```rust,ignore
+let expected: &[(u16, &str, &str, u8)] = &[
+    (0x8C1B, "ORCC", "#$50", 2),
+    (0x8C1D, "LDA", "#$0A", 2),
+    (0x8C1F, "STA", "$FF90", 3),
+    (0x8C22, "CLR", "$FFDE", 3),
+    (0x8C25, "JMP", "$C000", 3),
+    // ...
 ```
-*Listing 4-4. The first five instructions at the CoCo 3 reset entry (crates/mc6809/tests/disasm/rom_and_scan.rs, lines 18–25).*
+*Listing 4-4. The first five instructions at the CoCo 3 reset entry (crates/mc6809/tests/disasm/rom_and_scan.rs, lines 50–55).*
 
 Reset has already set I and F. `ORCC #$50` sets those same two mask bits
 explicitly, documenting the firmware's intent. `LDA #$0A` demonstrates an
@@ -421,13 +423,15 @@ requires. `CLR $FFDE` touches a SAM/GIME control address and leaves Z set. The
 jump then continues at `$C000`.
 
 The first forty retired instructions are more repetitive than forty lines of a
-manual. At `$C000`, the ROM masks interrupts again, loads S with `$5EFF`, loads
-A with `$12` and B with `$10`, and loads X with `$FFB0`. Loading S arms NMI
-recognition. The loop at `$C00D` stores A through `,X+`, decrements B, and
-branches back while B is nonzero. Most of the forty-instruction trace is this
-three-instruction loop walking X upward from `$FFB0`. It demonstrates why the
-indexed postbyte earns its complexity: one instruction performs the store and
-pointer advance, while a condition-code result from `DECB` drives `BNE`.
+manual. A local trace of the pinned ROM—not a sequence pinned by a committed
+test—shows the ROM at `$C000` masking interrupts again, loading S with `$5EFF`,
+loading A with `$12` and B with `$10`, and loading X with `$FFB0`. Loading S
+arms NMI recognition. The trace shows the loop at `$C00D` storing A through
+`,X+`, decrementing B, and branching back while B is nonzero. Most of the
+forty-instruction trace is this three-instruction loop walking X upward from
+`$FFB0`. It demonstrates why the indexed postbyte earns its complexity: one
+instruction performs the store and pointer advance, while a condition-code
+result from `DECB` drives `BNE`.
 
 The trace records registers immediately before each instruction. At `$C00D`, X
 starts at `$FFB0`; after `STA ,X+`, the next trace line shows `$FFB1`. `DECB`
@@ -436,7 +440,9 @@ pattern repeats. This is a compact initialization loop expressed through four
 parts of the programmer's model: an index register, an auto-increment postbyte,
 an arithmetic flag, and a relative branch.
 
-The emulator verifies this level in layers. Unit tests drive every documented
+The emulator verifies this level in layers. The boot test pins the jump to
+`$C000` and the resulting palette writes, but not the intervening instruction
+sequence. Unit tests drive every documented
 indexed form through real load, store, or LEA instructions and assert the
 effective address, register side effects, and exact cycle count. Stack tests
 assert byte order, fixed register order, mixed-width transfers, and variable
