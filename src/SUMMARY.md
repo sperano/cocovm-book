@@ -11,7 +11,7 @@
 # Part II: The Processor
 
 - [The MC6809 Programmer's Model](ch04-the-mc6809-programmers-model.md)
-- [Building the CPU Core]()
+- [Building the CPU Core](ch05-building-the-cpu-core.md)
 - [Trusting the CPU]()
 
 # Part III: Memory, Time, and Glue

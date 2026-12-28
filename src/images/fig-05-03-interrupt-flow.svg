@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="610" viewBox="0 0 960 610" role="img" aria-labelledby="title desc">
+  <title id="title">The common delivery path for NMI, IRQ, and FIRQ</title>
+  <desc id="desc">NMI, IRQ, and FIRQ checks converge on cycle selection, conditional stacking, masks, vector fetch, and running state.</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><path d="M0,0 L10,3.5 L0,7 Z" fill="#5F6368"/></marker></defs>
+  <rect width="960" height="610" fill="white"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <rect x="60" y="25" width="220" height="72" rx="8" fill="#E8F0FE"/><text x="170" y="52" text-anchor="middle" stroke="none" font-size="17">NMI</text><text x="170" y="77" text-anchor="middle" stroke="none" font-size="15">require nmi_armed</text>
+    <rect x="370" y="25" width="220" height="72" rx="8" fill="#E8F0FE"/><text x="480" y="52" text-anchor="middle" stroke="none" font-size="17">IRQ</text><text x="480" y="77" text-anchor="middle" stroke="none" font-size="15">check I mask</text>
+    <rect x="680" y="25" width="220" height="72" rx="8" fill="#E8F0FE"/><text x="790" y="52" text-anchor="middle" stroke="none" font-size="17">FIRQ</text><text x="790" y="77" text-anchor="middle" stroke="none" font-size="15">check F mask</text>
+    <path d="M170 97 V145 H480" marker-end="url(#a)" fill="none"/><path d="M480 97 V145" marker-end="url(#a)" fill="none"/><path d="M790 97 V145 H480" marker-end="url(#a)" fill="none"/>
+    <rect x="325" y="145" width="310" height="65" rx="8" fill="#E6F4EA"/><text x="480" y="172" text-anchor="middle" stroke="none" font-size="16">choose entry cost from state</text><text x="480" y="195" text-anchor="middle" stroke="none" font-size="14">Running · Syncing · Waiting</text>
+    <path d="M480 210 V245" marker-end="url(#a)" fill="none"/>
+    <path d="M480 245 L610 295 L480 345 L350 295 Z" fill="#FFF4E5"/><text x="480" y="290" text-anchor="middle" stroke="none" font-size="16">CWAI frame</text><text x="480" y="311" text-anchor="middle" stroke="none" font-size="16">already stacked?</text>
+    <path d="M350 295 H205 V375" marker-end="url(#a)" fill="none"/><text x="270" y="285" stroke="none" font-size="15">no</text>
+    <rect x="65" y="375" width="280" height="80" rx="8" fill="#E8F0FE"/><text x="205" y="402" text-anchor="middle" stroke="none" font-size="15">set or clear E</text><text x="205" y="427" text-anchor="middle" stroke="none" font-size="15">push full frame or PC + CC</text>
+    <path d="M610 295 H755 V375" marker-end="url(#a)" fill="none"/><text x="685" y="285" stroke="none" font-size="15">yes</text>
+    <rect x="625" y="375" width="260" height="80" rx="8" fill="#F1F3F4"/><text x="755" y="410" text-anchor="middle" stroke="none" font-size="15">skip the second frame</text><text x="755" y="434" text-anchor="middle" stroke="none" font-size="15">wake cost is 4 cycles</text>
+    <path d="M205 455 V500 H480" marker-end="url(#a)" fill="none"/><path d="M755 455 V500 H480" marker-end="url(#a)" fill="none"/>
+    <rect x="315" y="500" width="330" height="75" rx="8" fill="#E6F4EA"/><text x="480" y="526" text-anchor="middle" stroke="none" font-size="15">set requested I/F masks</text><text x="480" y="548" text-anchor="middle" stroke="none" font-size="15">read vector into PC · state = Running</text><text x="480" y="568" text-anchor="middle" stroke="none" font-size="15">charge selected entry cost</text>
+  </g>
+</svg>

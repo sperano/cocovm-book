@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="500" viewBox="0 0 940 500" role="img" aria-labelledby="title desc">
+  <title id="title">The byte and register order of PSH and PUL transfers</title>
+  <desc id="desc">Two opposing sequences show push order toward lower addresses and pull order toward higher addresses.</desc>
+  <defs><marker id="a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><path d="M0,0 L10,3.5 L0,7 Z" fill="#5F6368"/></marker></defs>
+  <rect width="940" height="500" fill="white"/>
+  <g font-family="sans-serif" fill="#202124">
+    <text x="470" y="38" text-anchor="middle" font-size="19">PSH: selected registers are transferred in this order</text>
+    <g stroke="#5F6368" stroke-width="2" fill="#E8F0FE">
+      <rect x="40" y="70" width="90" height="55" rx="7"/><rect x="145" y="70" width="110" height="55" rx="7"/><rect x="270" y="70" width="90" height="55" rx="7"/><rect x="375" y="70" width="90" height="55" rx="7"/><rect x="480" y="70" width="90" height="55" rx="7"/><rect x="585" y="70" width="90" height="55" rx="7"/><rect x="690" y="70" width="90" height="55" rx="7"/><rect x="795" y="70" width="90" height="55" rx="7"/>
+    </g>
+    <g text-anchor="middle" font-size="16"><text x="85" y="104">PC</text><text x="200" y="94">other</text><text x="200" y="113">SP</text><text x="315" y="104">Y</text><text x="420" y="104">X</text><text x="525" y="104">DP</text><text x="630" y="104">B</text><text x="735" y="104">A</text><text x="840" y="104">CC</text></g>
+    <path d="M85 145 H840" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/><text x="470" y="174" text-anchor="middle" font-size="15" fill="#5F6368">stack pointer moves toward lower addresses; low byte of each word is written first</text>
+    <text x="470" y="252" text-anchor="middle" font-size="19">PUL: memory is consumed in the inverse order</text>
+    <g stroke="#5F6368" stroke-width="2" fill="#E6F4EA">
+      <rect x="40" y="285" width="90" height="55" rx="7"/><rect x="145" y="285" width="90" height="55" rx="7"/><rect x="250" y="285" width="90" height="55" rx="7"/><rect x="355" y="285" width="90" height="55" rx="7"/><rect x="460" y="285" width="90" height="55" rx="7"/><rect x="565" y="285" width="90" height="55" rx="7"/><rect x="670" y="285" width="110" height="55" rx="7"/><rect x="795" y="285" width="90" height="55" rx="7"/>
+    </g>
+    <g text-anchor="middle" font-size="16"><text x="85" y="319">CC</text><text x="190" y="319">A</text><text x="295" y="319">B</text><text x="400" y="319">DP</text><text x="505" y="319">X</text><text x="610" y="319">Y</text><text x="725" y="309">other</text><text x="725" y="328">SP</text><text x="840" y="319">PC</text></g>
+    <path d="M85 360 H840" stroke="#5F6368" stroke-width="2" marker-end="url(#a)"/><text x="470" y="389" text-anchor="middle" font-size="15" fill="#5F6368">stack pointer moves toward higher addresses; high byte of each word is read first</text>
+    <rect x="260" y="425" width="420" height="45" rx="7" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="470" y="453" text-anchor="middle" font-size="16">cost = 5 cycles + 1 cycle per transferred byte</text>
+  </g>
+</svg>
