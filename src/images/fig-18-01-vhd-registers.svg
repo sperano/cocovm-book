@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">VHD register window and sector transfer</title>
+  <desc id="desc">The seven VHD registers select a drive, sector, command, and logical buffer; a 256-byte sector moves through the MMU-visible system bus.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0 0L9 3.5L0 7Z" fill="#5F6368"/></marker>
+  </defs>
+  <rect width="960" height="520" fill="#FFFFFF"/>
+  <text x="480" y="35" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#202124">One command moves one 256-byte sector</text>
+  <rect x="35" y="70" width="290" height="390" rx="12" fill="#E8F0FE" stroke="#5F6368" stroke-width="2"/>
+  <text x="180" y="105" text-anchor="middle" font-family="sans-serif" font-size="21" fill="#202124">VHD registers</text>
+  <g font-family="sans-serif" font-size="16" fill="#202124">
+    <rect x="65" y="130" width="230" height="54" rx="6" fill="#FFFFFF" stroke="#5F6368"/>
+    <text x="80" y="153">$FF80–$FF82</text><text x="280" y="153" text-anchor="end">24-bit LRN</text>
+    <text x="180" y="174" text-anchor="middle" font-size="13" fill="#5F6368">sector number</text>
+    <rect x="65" y="198" width="230" height="54" rx="6" fill="#FFF4E5" stroke="#5F6368"/>
+    <text x="80" y="230">$FF83</text><text x="280" y="230" text-anchor="end">command / status</text>
+    <rect x="65" y="266" width="230" height="54" rx="6" fill="#FFFFFF" stroke="#5F6368"/>
+    <text x="80" y="289">$FF84–$FF85</text><text x="280" y="289" text-anchor="end">16-bit buffer</text>
+    <text x="180" y="310" text-anchor="middle" font-size="13" fill="#5F6368">logical CPU address</text>
+    <rect x="65" y="334" width="230" height="54" rx="6" fill="#FFFFFF" stroke="#5F6368"/>
+    <text x="80" y="366">$FF86</text><text x="280" y="366" text-anchor="end">drive 0 or 1</text>
+    <text x="180" y="425" text-anchor="middle" font-size="14" fill="#5F6368">READ $00 · WRITE $01 · FLUSH $02</text>
+  </g>
+  <rect x="395" y="105" width="190" height="120" rx="12" fill="#E6F4EA" stroke="#5F6368" stroke-width="2"/>
+  <text x="490" y="145" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#202124">System bus</text>
+  <text x="490" y="177" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#202124">256 byte reads</text>
+  <text x="490" y="202" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#5F6368">I/O side effects included</text>
+  <rect x="395" y="285" width="190" height="120" rx="12" fill="#E6F4EA" stroke="#5F6368" stroke-width="2"/>
+  <text x="490" y="328" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#202124">GIME MMU</text>
+  <text x="490" y="360" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#202124">logical → physical</text>
+  <text x="490" y="385" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#5F6368">wraps after $FFFF</text>
+  <rect x="655" y="70" width="270" height="390" rx="12" fill="#F1F3F4" stroke="#5F6368" stroke-width="2"/>
+  <text x="790" y="105" text-anchor="middle" font-family="sans-serif" font-size="21" fill="#202124">Flat image</text>
+  <g font-family="sans-serif" font-size="16" fill="#202124">
+    <rect x="700" y="140" width="180" height="55" fill="#FFFFFF" stroke="#5F6368"/><text x="790" y="173" text-anchor="middle">sector 0</text>
+    <rect x="700" y="195" width="180" height="55" fill="#FFFFFF" stroke="#5F6368"/><text x="790" y="228" text-anchor="middle">sector 1</text>
+    <rect x="700" y="250" width="180" height="55" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/><text x="790" y="283" text-anchor="middle">sector LRN</text>
+    <rect x="700" y="305" width="180" height="55" fill="#FFFFFF" stroke="#5F6368"/><text x="790" y="338" text-anchor="middle">…</text>
+    <text x="790" y="395" text-anchor="middle" fill="#5F6368">offset = LRN × 256</text>
+    <text x="790" y="420" text-anchor="middle" fill="#5F6368">no header or geometry</text>
+  </g>
+  <path d="M325 225 C360 225 360 165 395 165" fill="none" stroke="#5F6368" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M395 345 C360 345 360 293 325 293" fill="none" stroke="#5F6368" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M585 165 C625 165 625 277 655 277" fill="none" stroke="#5F6368" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M655 300 C625 300 625 345 585 345" fill="none" stroke="#5F6368" stroke-width="3" marker-end="url(#arrow)"/>
+</svg>

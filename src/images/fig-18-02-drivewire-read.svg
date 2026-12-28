@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" role="img" aria-labelledby="title desc">
+  <title id="title">DriveWire Read transaction</title>
+  <desc id="desc">A guest sends a Read opcode, drive, and 24-bit sector number through the Becker data register, then receives status, 256 data bytes, and a 16-bit checksum.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><path d="M0 0L9 3.5L0 7Z" fill="#5F6368"/></marker></defs>
+  <rect width="960" height="500" fill="#FFFFFF"/>
+  <text x="120" y="55" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#202124">Guest</text>
+  <text x="840" y="55" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#202124">DriveWire server</text>
+  <line x1="120" y1="75" x2="120" y2="455" stroke="#5F6368" stroke-width="2"/>
+  <line x1="840" y1="75" x2="840" y2="455" stroke="#5F6368" stroke-width="2"/>
+  <rect x="360" y="72" width="240" height="55" rx="9" fill="#F1F3F4" stroke="#5F6368"/>
+  <text x="480" y="96" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#202124">Becker port $FF42</text>
+  <text x="480" y="117" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#5F6368">one byte at a time</text>
+  <line x1="120" y1="160" x2="840" y2="160" stroke="#5F6368" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="230" y="135" width="95" height="42" fill="#E8F0FE" stroke="#5F6368"/><text x="277" y="161" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#202124">READ $52</text>
+  <rect x="325" y="135" width="75" height="42" fill="#E8F0FE" stroke="#5F6368"/><text x="362" y="161" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#202124">drive</text>
+  <rect x="400" y="135" width="220" height="42" fill="#E8F0FE" stroke="#5F6368"/><text x="510" y="161" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#202124">LSN high · mid · low</text>
+  <text x="480" y="205" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#5F6368">Host read runs; guest polls status bit 1</text>
+  <line x1="840" y1="250" x2="120" y2="250" stroke="#5F6368" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="670" y="225" width="90" height="42" fill="#E6F4EA" stroke="#5F6368"/><text x="715" y="251" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#202124">status $00</text>
+  <rect x="340" y="225" width="330" height="42" fill="#E6F4EA" stroke="#5F6368"/><text x="505" y="251" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#202124">256 sector bytes</text>
+  <rect x="200" y="225" width="140" height="42" fill="#FFF4E5" stroke="#5F6368"/><text x="270" y="251" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#202124">sum high · low</text>
+  <rect x="190" y="305" width="580" height="105" rx="12" fill="#FFF4E5" stroke="#5F6368" stroke-width="2"/>
+  <text x="480" y="337" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#202124">Checksum = ordinary 16-bit sum of all data bytes</text>
+  <text x="480" y="366" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#5F6368">The error name says CRC, but the calculation is not a CRC.</text>
+  <text x="480" y="393" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#5F6368">READEX sends data first, accepts the client's sum, then returns status.</text>
+  <text x="480" y="452" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#5F6368">An unfinished request expires after 447,443 CPU cycles without an input byte.</text>
+</svg>

@@ -36,7 +36,7 @@
 - [Cassettes](ch15-cassettes.md)
 - [Floppy Disks: The WD1773 and the FD-502](ch16-floppy-disks.md)
 - [Cartridges and the Multi-Pak Interface](ch17-cartridges-and-the-multi-pak.md)
-- [Hard Disks and DriveWire]()
+- [Hard Disks and DriveWire](ch18-hard-disks-and-drivewire.md)
 - [Printers, Serial Ports, and the Clock]()
 
 # Part VII: The Desktop Application
