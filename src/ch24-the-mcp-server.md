@@ -129,7 +129,7 @@ fn supports_structured_output(self) -> bool {
     self == Self::June2025
 }
 ```
-*Listing 24-1. Version-dependent MCP features are explicit predicates (crates/coco-egui/src/control/mcp.rs, lines 35–40 and 52–64, excerpted).*
+*Listing 24-1. Version-dependent MCP features are explicit predicates (crates/coco-egui/src/control/mcp.rs, lines 35–42 and 52–64, excerpted).*
 
 The MCP layer uses those predicates to remove fields older clients do not
 understand. June 2025 clients receive an `outputSchema` in applicable tool
@@ -170,7 +170,7 @@ fn constant_time_eq(a: &[u8; DIGEST_LEN], b: &[u8; DIGEST_LEN]) -> bool {
     std::hint::black_box(diff) == 0
 }
 ```
-*Listing 24-2. Authentication compares fixed-size token digests without an early exit (crates/coco-egui/src/control/auth.rs, lines 38–44 and 66–70).*
+*Listing 24-2. Authentication compares fixed-size token digests without an early exit (crates/coco-egui/src/control/auth.rs, lines 38–44 and 68–71).*
 
 Authentication happens after the request headers arrive but before the body is
 read. A bad credential therefore cannot occupy a connection slot while slowly
@@ -501,10 +501,16 @@ Claude Code can register the default endpoint with one command:
 claude mcp add --transport http cocovm http://127.0.0.1:6809/mcp
 ```
 
-When a token is configured, the registration also supplies an
-`Authorization: Bearer` header. The credential should come from the caller's
-environment or protected configuration rather than be copied into a project
-file.
+When a token is configured, add the required `Authorization: Bearer` header:
+
+```sh
+claude mcp add --transport http \
+  --header "Authorization: Bearer $COCOVM_CONTROL_TOKEN" \
+  cocovm http://127.0.0.1:6809/mcp
+```
+
+The credential comes from the caller's environment rather than being copied
+into a project file.
 
 The following condensed session shows the useful level of conversation. The
 agent writes a three-line program, observes a runtime error, replaces one
