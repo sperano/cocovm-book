@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="title desc">
+  <title id="title">6551 ACIA register map</title>
+  <desc id="desc">Four addresses map receive and transmit data, status and programmed reset, command, and control, with status and configuration bit fields.</desc>
+  <rect width="960" height="470" fill="#FFFFFF"/>
+  <g font-family="sans-serif" fill="#202124">
+    <text x="42" y="38" font-size="20" font-weight="700">Deluxe RS-232 Pak · 6551 ACIA</text>
+    <g stroke="#5F6368" stroke-width="1.5">
+      <rect x="52" y="70" width="856" height="62" fill="#E8F0FE"/><rect x="52" y="132" width="856" height="62" fill="#E6F4EA"/>
+      <rect x="52" y="194" width="856" height="62" fill="#FFF4E5"/><rect x="52" y="256" width="856" height="62" fill="#F1F3F4"/>
+      <path d="M174 70 V318 M500 70 V318"/>
+    </g>
+    <g font-size="16"><text x="76" y="108" font-weight="700">$FF68</text><text x="198" y="98">Read: receive data (RDR)</text><text x="524" y="98">Write: transmit data (TDR)</text>
+      <text x="76" y="170" font-weight="700">$FF69</text><text x="198" y="160">Read: status</text><text x="524" y="160">Write: programmed reset</text>
+      <text x="76" y="232" font-weight="700">$FF6A</text><text x="198" y="222">Read: command</text><text x="524" y="222">Write: command</text>
+      <text x="76" y="294" font-weight="700">$FF6B</text><text x="198" y="284">Read: control</text><text x="524" y="284">Write: control</text></g>
+    <text x="52" y="354" font-size="15" font-weight="700">Status, bit 7 → 0</text>
+    <g font-size="13" text-anchor="middle"><rect x="52" y="368" width="107" height="42" fill="#FFF4E5" stroke="#5F6368"/><text x="105" y="393">PE</text><rect x="159" y="368" width="107" height="42" fill="#FFF4E5" stroke="#5F6368"/><text x="212" y="393">FE</text><rect x="266" y="368" width="107" height="42" fill="#FFF4E5" stroke="#5F6368"/><text x="319" y="393">OVRN</text><rect x="373" y="368" width="107" height="42" fill="#E6F4EA" stroke="#5F6368"/><text x="426" y="393">RDRF</text><rect x="480" y="368" width="107" height="42" fill="#E6F4EA" stroke="#5F6368"/><text x="533" y="393">TDRE</text><rect x="587" y="368" width="107" height="42" fill="#E8F0FE" stroke="#5F6368"/><text x="640" y="393">DCD</text><rect x="694" y="368" width="107" height="42" fill="#E8F0FE" stroke="#5F6368"/><text x="747" y="393">DSR</text><rect x="801" y="368" width="107" height="42" fill="#E8F0FE" stroke="#5F6368"/><text x="854" y="393">IRQ</text></g>
+    <text x="52" y="442" font-size="14" fill="#5F6368">Command: parity · echo · TX/RTS · RX IRQ · DTR</text><text x="500" y="442" font-size="14" fill="#5F6368">Control: stop bits · word length · baud divider</text>
+  </g>
+</svg>
