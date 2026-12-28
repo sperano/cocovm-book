@@ -118,9 +118,11 @@ impl ArtifactPhaseState {
             };
         }
     }
+
+    // ...
 }
 ```
-*Listing 12-4. Reset advances the CoCo 1/2 artifact-phase sequence, and serialization carries both the result and its future sequence (crates/coco-core/src/machine/artifact_phase.rs, lines 17–45, excerpted).*
+*Listing 12-4. Reset advances the CoCo 1/2 artifact-phase sequence, and serialization carries both the result and its future sequence (crates/coco-core/src/machine/artifact_phase.rs, lines 17–54, excerpted).*
 
 Serializing both fields is important. A snapshot must restore the visible colors now, and the next reset after restoration must make the same choice it would have made without the interruption. Saving only `selected` would make the current picture correct while allowing the future sequence to diverge. The test suite serializes a seeded machine, restores it, and compares both the immediate phase and a series of later reset choices.
 
@@ -278,7 +280,7 @@ pub(super) fn prepare(
     ))
 }
 ```
-*Listing 12-7. An equal key and equal source bytes skip conversion and texture upload (crates/coco-egui/src/app/presentation.rs, lines 56–81).*
+*Listing 12-7. An equal key and equal source bytes skip conversion and texture upload (crates/coco-egui/src/app/presentation.rs, lines 56–82).*
 
 The key intentionally omits window geometry and overscan. Geometry changes only where egui draws the existing texture. Overscan changes only its UV rectangle. Neither changes the stored image. Monitor presentations also normalize television-only settings to zero, so moving a TV noise slider cannot invalidate a monitor texture.
 
