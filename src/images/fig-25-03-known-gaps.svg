@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" role="img" aria-labelledby="title desc">
+  <title id="title">The known-gaps register</title>
+  <desc id="desc">A table lists three explicit gaps, the implemented fallback, and the evidence still needed: PAL field-sync edges, SAM R0 speed, and SAM M0:M1 memory decoding.</desc>
+  <rect width="980" height="520" fill="#ffffff"/>
+  <g font-family="sans-serif">
+    <rect x="30" y="35" width="920" height="445" rx="8" fill="#ffffff" stroke="#5F6368" stroke-width="2"/>
+    <path d="M30 35 H950 V105 H30 Z" fill="#E8F0FE"/>
+    <path d="M30 230 H950 V355 H30 Z" fill="#F1F3F4"/>
+    <g stroke="#5F6368" stroke-width="1.5">
+      <path d="M30 105 H950 M30 230 H950 M30 355 H950"/>
+      <path d="M270 35 V480 M610 35 V480"/>
+    </g>
+    <g fill="#202124" font-size="18" font-weight="bold">
+      <text x="50" y="78">Open claim</text>
+      <text x="290" y="78">Pinned implementation</text>
+      <text x="630" y="78">Evidence that would close it</text>
+    </g>
+    <g fill="#202124" font-size="17">
+      <text x="50" y="145" font-weight="bold">PAL field-sync edges</text>
+      <text x="50" y="174" fill="#5F6368">falling and rising lines</text>
+      <text x="290" y="145">Both use the last PAL</text>
+      <text x="290" y="174">scanline as a fallback.</text>
+      <text x="630" y="145">Measured edge positions for</text>
+      <text x="630" y="174">the supported PAL machine</text>
+      <text x="630" y="203">and a reference trace.</text>
+
+      <text x="50" y="270" font-weight="bold">SAM R0 speed</text>
+      <text x="50" y="299" fill="#5F6368">address-dependent clock</text>
+      <text x="290" y="270">R0 or R1 makes every CPU</text>
+      <text x="290" y="299">access fast, matching MAME's</text>
+      <text x="290" y="328">current simplification.</text>
+      <text x="630" y="270">A timed ROM-versus-RAM test</text>
+      <text x="630" y="299">on an MC6883 machine.</text>
+
+      <text x="50" y="395" font-weight="bold">SAM M0:M1 sizes</text>
+      <text x="50" y="424" fill="#5F6368">4K / 16K / 32K / 64K</text>
+      <text x="290" y="395">M1 is a 64K versus</text>
+      <text x="290" y="424">not-64K shorthand.</text>
+      <text x="630" y="395">Decode tests for each memory</text>
+      <text x="630" y="424">population and map mode.</text>
+    </g>
+  </g>
+</svg>

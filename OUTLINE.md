@@ -1385,7 +1385,7 @@ four case studies where a wrong number was caught.
    machine and for the SSC's firmware).
 7. Known gaps as documentation: the register of unverified behaviors and
    how the text of this book reflects it.
-8. Four cases: the timer clock that was off by a factor of five in a
+8. Four cases: the timer clock that was off by a factor of four in a
    reference, the vector page that a hardware test settled, the cassette
    waveform the ROM really makes, the sector byte that a halt could drop.
 

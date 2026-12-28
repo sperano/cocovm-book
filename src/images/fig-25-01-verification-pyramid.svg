@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" role="img" aria-labelledby="title desc">
+  <title id="title">The verification pyramid</title>
+  <desc id="desc">A five-level pyramid rises from focused tests through integration and boot tests, trace comparisons, cited technical sources, and physical measurements.</desc>
+  <rect width="920" height="620" fill="#ffffff"/>
+  <g font-family="sans-serif" text-anchor="middle" stroke="#5F6368" stroke-width="2">
+    <path d="M95 535 L825 535 L755 445 L165 445 Z" fill="#E8F0FE"/>
+    <path d="M165 445 L755 445 L690 355 L230 355 Z" fill="#E6F4EA"/>
+    <path d="M230 355 L690 355 L625 265 L295 265 Z" fill="#FFF4E5"/>
+    <path d="M295 265 L625 265 L560 175 L360 175 Z" fill="#F1F3F4"/>
+    <path d="M360 175 L560 175 L460 38 Z" fill="#E8F0FE"/>
+    <g stroke="none" fill="#202124">
+      <text x="460" y="493" font-size="22" font-weight="bold">Focused tests</text>
+      <text x="460" y="520" font-size="15" fill="#5F6368">fast · broad · exact failures</text>
+      <text x="460" y="403" font-size="21" font-weight="bold">Integration and boot tests</text>
+      <text x="460" y="430" font-size="15" fill="#5F6368">assembled machine · shipping software</text>
+      <text x="460" y="313" font-size="21" font-weight="bold">Trace comparisons</text>
+      <text x="460" y="340" font-size="15" fill="#5F6368">first observable divergence</text>
+      <text x="460" y="221" font-size="20" font-weight="bold">Manuals · ROMs · reference emulators</text>
+      <text x="460" y="248" font-size="15" fill="#5F6368">independent interpretations</text>
+      <text x="460" y="112" font-size="19" font-weight="bold">Physical</text>
+      <text x="460" y="136" font-size="19" font-weight="bold">measurement</text>
+      <text x="460" y="585" font-size="16" fill="#5F6368">more frequent and broader checks</text>
+      <text x="790" y="87" font-size="16" fill="#5F6368">more independent</text>
+      <text x="790" y="109" font-size="16" fill="#5F6368">and costly evidence</text>
+    </g>
+    <path d="M790 155 V40 M782 49 L790 40 L798 49" fill="none"/>
+  </g>
+</svg>
