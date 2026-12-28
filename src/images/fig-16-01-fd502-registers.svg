@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="500" viewBox="0 0 960 500" role="img" aria-labelledby="title desc">
+  <title id="title">FD-502 registers and DSKREG bits</title>
+  <desc id="desc">The SCS range contains a mirrored DSKREG latch from FF40 through FF47 and four WD1773 registers from FF48 through FF4B. DSKREG bits control HALT, side or drive 3, density and NMI, precompensation, motor, and drives 2 through 0.</desc>
+  <defs><style>.box{stroke:#5F6368;stroke-width:2}.h{font:bold 19px sans-serif;fill:#202124;text-anchor:middle}.t{font:17px sans-serif;fill:#202124;text-anchor:middle}.s{font:14px sans-serif;fill:#5F6368;text-anchor:middle}.bit{font:bold 16px monospace;fill:#202124;text-anchor:middle}</style></defs>
+  <rect width="960" height="500" fill="#fff"/>
+  <text class="h" x="480" y="35">FD-502 SCS window</text>
+  <rect class="box" x="50" y="65" width="390" height="105" rx="10" fill="#E8F0FE"/>
+  <text class="h" x="245" y="100">$FF40–$FF47</text><text class="t" x="245" y="128">DSKREG (write-only mirrors)</text><text class="s" x="245" y="153">reads return open bus</text>
+  <rect class="box" x="490" y="65" width="100" height="105" fill="#E6F4EA"/><rect class="box" x="590" y="65" width="100" height="105" fill="#E6F4EA"/><rect class="box" x="690" y="65" width="100" height="105" fill="#E6F4EA"/><rect class="box" x="790" y="65" width="120" height="105" fill="#E6F4EA"/>
+  <text class="bit" x="540" y="98">$FF48</text><text class="s" x="540" y="125">status /</text><text class="s" x="540" y="145">command</text>
+  <text class="bit" x="640" y="98">$FF49</text><text class="s" x="640" y="135">track</text>
+  <text class="bit" x="740" y="98">$FF4A</text><text class="s" x="740" y="135">sector</text>
+  <text class="bit" x="850" y="98">$FF4B</text><text class="s" x="850" y="135">data</text>
+  <text class="h" x="480" y="220">DSKREG</text>
+  <g transform="translate(50 245)">
+    <rect class="box" width="107.5" height="145" fill="#FFF4E5"/><rect class="box" x="107.5" width="107.5" height="145" fill="#FFF4E5"/><rect class="box" x="215" width="107.5" height="145" fill="#FFF4E5"/><rect class="box" x="322.5" width="107.5" height="145" fill="#F1F3F4"/><rect class="box" x="430" width="107.5" height="145" fill="#E6F4EA"/><rect class="box" x="537.5" width="107.5" height="145" fill="#E8F0FE"/><rect class="box" x="645" width="107.5" height="145" fill="#E8F0FE"/><rect class="box" x="752.5" width="107.5" height="145" fill="#E8F0FE"/>
+    <text class="bit" x="53.75" y="30">7 · $80</text><text class="t" x="53.75" y="70">HALT</text><text class="s" x="53.75" y="95">enable</text>
+    <text class="bit" x="161.25" y="30">6 · $40</text><text class="t" x="161.25" y="66">side 1</text><text class="s" x="161.25" y="91">or drive 3</text>
+    <text class="bit" x="268.75" y="30">5 · $20</text><text class="t" x="268.75" y="65">density</text><text class="s" x="268.75" y="90">and NMI</text><text class="s" x="268.75" y="112">enable</text>
+    <text class="bit" x="376.25" y="30">4 · $10</text><text class="t" x="376.25" y="70">write</text><text class="s" x="376.25" y="95">precomp</text>
+    <text class="bit" x="483.75" y="30">3 · $08</text><text class="t" x="483.75" y="78">motor</text>
+    <text class="bit" x="591.25" y="30">2 · $04</text><text class="t" x="591.25" y="78">drive 2</text>
+    <text class="bit" x="698.75" y="30">1 · $02</text><text class="t" x="698.75" y="78">drive 1</text>
+    <text class="bit" x="806.25" y="30">0 · $01</text><text class="t" x="806.25" y="78">drive 0</text>
+  </g>
+  <text class="s" x="480" y="425">Drive priority when several bits are set: drive 2 → drive 1 → drive 0 → drive 3</text>
+  <text class="s" x="480" y="455">Bit 6 selects side 1 only when drive 0, 1, or 2 wins</text>
+</svg>
