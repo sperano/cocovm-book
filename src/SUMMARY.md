@@ -6,7 +6,7 @@
 
 - [Meet the Color Computer]()
 - [A Tour of CoCoVM]()
-- [The Shape of an Emulator]()
+- [The Shape of an Emulator](ch03-the-shape-of-an-emulator.md)
 
 # Part II: The Processor
 
