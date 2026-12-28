@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="610" viewBox="0 0 1040 610" role="img" aria-labelledby="title desc">
+  <title id="title">The two performance harnesses</title>
+  <desc id="desc">A headless core path measures unpaced field execution and allocations. A native path drives the paced desktop application and combines internal telemetry with external process samples. Both produce retained reports.</desc>
+  <rect width="1040" height="610" fill="#ffffff"/>
+  <g font-family="sans-serif" fill="#202124" stroke="#5F6368" stroke-width="2">
+    <text x="260" y="48" text-anchor="middle" font-size="25" font-weight="bold" stroke="none">Headless core</text>
+    <text x="780" y="48" text-anchor="middle" font-size="25" font-weight="bold" stroke="none">Native application</text>
+
+    <rect x="60" y="82" width="400" height="82" rx="12" fill="#E8F0FE"/>
+    <text x="260" y="116" text-anchor="middle" font-size="19" font-weight="bold" stroke="none">Deterministic guest workload</text>
+    <text x="260" y="142" text-anchor="middle" font-size="16" fill="#5F6368" stroke="none">BASIC · graphics · DAC · cartridge</text>
+
+    <rect x="60" y="222" width="400" height="104" rx="12" fill="#E6F4EA"/>
+    <text x="260" y="258" text-anchor="middle" font-size="19" font-weight="bold" stroke="none">Unpaced Machine::run_field</text>
+    <text x="260" y="284" text-anchor="middle" font-size="16" fill="#5F6368" stroke="none">no windows · no real-time pacing</text>
+    <text x="260" y="307" text-anchor="middle" font-size="16" fill="#5F6368" stroke="none">warmup, then measured fields</text>
+
+    <rect x="60" y="384" width="400" height="92" rx="12" fill="#FFF4E5"/>
+    <text x="260" y="419" text-anchor="middle" font-size="19" font-weight="bold" stroke="none">Core observations</text>
+    <text x="260" y="447" text-anchor="middle" font-size="16" fill="#5F6368" stroke="none">fields/s · allocations · checksums</text>
+
+    <rect x="580" y="82" width="400" height="82" rx="12" fill="#E8F0FE"/>
+    <text x="780" y="116" text-anchor="middle" font-size="19" font-weight="bold" stroke="none">Isolated machine library</text>
+    <text x="780" y="142" text-anchor="middle" font-size="16" fill="#5F6368" stroke="none">real desktop binary · real audio device</text>
+
+    <rect x="580" y="205" width="185" height="138" rx="12" fill="#E6F4EA"/>
+    <text x="672" y="240" text-anchor="middle" font-size="18" font-weight="bold" stroke="none">Scenario driver</text>
+    <text x="672" y="269" text-anchor="middle" font-size="15" fill="#5F6368" stroke="none">paced fields</text>
+    <text x="672" y="292" text-anchor="middle" font-size="15" fill="#5F6368" stroke="none">focus + operations</text>
+    <text x="672" y="315" text-anchor="middle" font-size="15" fill="#5F6368" stroke="none">bounded counters</text>
+
+    <rect x="795" y="205" width="185" height="138" rx="12" fill="#F1F3F4"/>
+    <text x="888" y="240" text-anchor="middle" font-size="18" font-weight="bold" stroke="none">Observer</text>
+    <text x="888" y="269" text-anchor="middle" font-size="15" fill="#5F6368" stroke="none">CPU · RSS</text>
+    <text x="888" y="292" text-anchor="middle" font-size="15" fill="#5F6368" stroke="none">threads · files</text>
+    <text x="888" y="315" text-anchor="middle" font-size="15" fill="#5F6368" stroke="none">host metadata</text>
+
+    <rect x="580" y="384" width="400" height="92" rx="12" fill="#FFF4E5"/>
+    <text x="780" y="419" text-anchor="middle" font-size="19" font-weight="bold" stroke="none">Native observations</text>
+    <text x="780" y="445" text-anchor="middle" font-size="15" fill="#5F6368" stroke="none">field + audio continuity · UI spans · process resources</text>
+
+    <rect x="290" y="526" width="460" height="58" rx="12" fill="#F1F3F4"/>
+    <text x="520" y="561" text-anchor="middle" font-size="19" font-weight="bold" stroke="none">JSON measurements + host and input metadata</text>
+
+    <g fill="none">
+      <path d="M260 164 V222"/><path d="M252 212 L260 222 L268 212"/>
+      <path d="M260 326 V384"/><path d="M252 374 L260 384 L268 374"/>
+      <path d="M780 164 V190 H672 V205"/><path d="M664 195 L672 205 L680 195"/>
+      <path d="M780 190 H888 V205"/><path d="M880 195 L888 205 L896 195"/>
+      <path d="M672 343 V366 H780 V384"/><path d="M772 374 L780 384 L788 374"/>
+      <path d="M888 343 V366 H780"/>
+      <path d="M260 476 V500 H440 V526"/><path d="M432 516 L440 526 L448 516"/>
+      <path d="M780 476 V500 H600 V526"/><path d="M592 516 L600 526 L608 516"/>
+    </g>
+  </g>
+</svg>

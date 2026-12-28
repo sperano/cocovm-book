@@ -50,7 +50,7 @@
 # Part VIII: Craft
 
 - [Verifying Against Reality](ch25-verifying-against-reality.md)
-- [Performance]()
+- [Performance](ch26-performance.md)
 - [Building, Packaging, and Releasing]()
 
 ---
