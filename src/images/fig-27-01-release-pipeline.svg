@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="440" viewBox="0 0 760 440" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" fill="#202124">
+  <title>Five builds attach their files to one draft before publication.</title>
+  <desc>The merged release change leads to a tested draft. The owner's tag starts five builds. A failure leaves the draft open. All five must succeed for the publish job to run.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path fill="#5F6368" d="M0 0 8 4 0 8Z"/>
+    </marker>
+  </defs>
+  <rect width="760" height="440" fill="#FFFFFF"/>
+  <g stroke="#5F6368" stroke-width="1.5" fill="#E8F0FE">
+    <rect x="16" y="12" width="208" height="66" rx="8"/>
+    <rect x="264" y="12" width="212" height="66" rx="8"/>
+    <rect x="516" y="12" width="228" height="66" rx="8"/>
+    <rect x="16" y="116" width="728" height="206" rx="8" fill="#F1F3F4"/>
+    <rect x="30" y="166" width="250" height="140" rx="6" fill="#FFFFFF"/>
+    <rect x="294" y="166" width="208" height="140" rx="6" fill="#FFFFFF"/>
+    <rect x="516" y="166" width="214" height="140" rx="6" fill="#FFFFFF"/>
+    <rect x="16" y="364" width="334" height="64" rx="8" fill="#FFF4E5"/>
+    <rect x="410" y="364" width="334" height="64" rx="8" fill="#E6F4EA"/>
+    <path d="M224 45H262 M476 45H514 M630 78V114 M183 322V362 M577 322V362" fill="none" marker-end="url(#arrow)"/>
+  </g>
+  <g font-weight="bold">
+    <text x="120" y="39">Merge release PR</text>
+    <text x="370" y="39">Test and draft</text>
+    <text x="630" y="39">Owner approves</text>
+    <text x="380" y="146">Each build checks out the tag and uploads to the same draft</text>
+    <text x="155" y="194">macOS</text>
+    <text x="398" y="194">Linux</text>
+    <text x="623" y="194">Windows</text>
+    <text x="183" y="390">Any build fails</text>
+    <text x="577" y="390">All builds succeed</text>
+  </g>
+  <g fill="#5F6368">
+    <text x="120" y="61">Version and notes</text>
+    <text x="370" y="61">Pin the commit</text>
+    <text x="630" y="61">Push tag vX.Y.Z</text>
+    <text x="155" y="224">x86_64</text>
+    <text x="155" y="247">aarch64</text>
+    <text x="155" y="284">DMG and tar.gz per target</text>
+    <text x="398" y="224">x86_64</text>
+    <text x="398" y="247">aarch64</text>
+    <text x="398" y="284">tar.gz per target</text>
+    <text x="623" y="235">x86_64</text>
+    <text x="623" y="284">ZIP</text>
+    <text x="183" y="414">Keep the draft for a retry</text>
+    <text x="577" y="414">Publish the immutable release</text>
+  </g>
+</svg>
