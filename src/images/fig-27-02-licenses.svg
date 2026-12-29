@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#202124">
-  <title>The machine, processors, and test helper each declare their own license terms.</title>
+  <title>The frontend and machine inherit the workspace license, while the processors and test helper declare their own terms.</title>
   <desc>The frontend and machine inherit the GPL. The MC6809 and test helper offer MIT or Apache 2.0. The TMS7000 adds the BSD terms for its MAME port to that choice.</desc>
   <rect width="760" height="360" fill="#FFFFFF"/>
   <g stroke="#5F6368" stroke-width="1.5">
