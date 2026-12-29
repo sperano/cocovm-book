@@ -367,8 +367,8 @@ and the disk image. To see why the notice takes more space than the
 license field in **About CoCoVM**, follow two pieces of emulated
 hardware through Figure 27-2.
 
-![The machine, processors, and test helper each declare their own license terms.](images/fig-27-02-licenses.svg)
-*Figure 27-2. The machine, processors, and test helper each declare their own license terms. The expressions come from Cargo's package metadata.*
+![The frontend and machine inherit the workspace license, while the processors and test helper declare their own terms.](images/fig-27-02-licenses.svg)
+*Figure 27-2. The frontend and machine inherit the workspace license, while the processors and test helper declare their own terms. The expressions come from Cargo's package metadata.*
 
 ### A Processor and a Table
 
