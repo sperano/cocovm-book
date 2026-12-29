@@ -59,6 +59,6 @@
 [Appendix A. CoCo I/O Register Reference]()
 [Appendix B. MC6809 Opcode Map and Cycle Table]()
 [Appendix C. Machine Definition File Reference]()
-[Appendix D. MCP Tool Reference]()
+[Appendix D. MCP Tool Reference](appendix-d-mcp-tools.md)
 [Appendix E. Further Reading]()
 [Glossary]()
