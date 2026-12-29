@@ -51,7 +51,7 @@
 
 - [Verifying Against Reality](ch25-verifying-against-reality.md)
 - [Performance](ch26-performance.md)
-- [Building, Packaging, and Releasing]()
+- [Building, Packaging, and Releasing](ch27-building-packaging-and-releasing.md)
 
 ---
 

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#202124">
+  <title>The frontend and machine inherit the workspace license, while the processors and test helper declare their own terms.</title>
+  <desc>The frontend and machine inherit the GPL. The MC6809 and test helper offer MIT or Apache 2.0. The TMS7000 adds the BSD terms for its MAME port to that choice.</desc>
+  <rect width="760" height="360" fill="#FFFFFF"/>
+  <g stroke="#5F6368" stroke-width="1.5">
+    <rect x="14" y="48" width="732" height="86" rx="8" fill="#E8F0FE"/>
+    <rect x="14" y="146" width="732" height="86" rx="8" fill="#E6F4EA"/>
+    <rect x="14" y="244" width="732" height="102" rx="8" fill="#FFF4E5"/>
+    <path d="M238 48V134 M238 146V232 M238 244V346"/>
+  </g>
+  <g font-weight="bold">
+    <text x="32" y="30">Workspace member</text>
+    <text x="258" y="30">License expression</text>
+    <text x="32" y="84">coco-egui</text>
+    <text x="32" y="110">coco-core</text>
+    <text x="32" y="182">mc6809</text>
+    <text x="32" y="208">cocovm-test-assets</text>
+    <text x="32" y="301">tms7000</text>
+    <text x="258" y="84">GPL-3.0-or-later</text>
+    <text x="258" y="182">MIT OR Apache-2.0</text>
+    <text x="258" y="280">(MIT OR Apache-2.0) AND BSD-3-Clause</text>
+  </g>
+  <g fill="#5F6368" font-size="16">
+    <text x="258" y="110">Both packages inherit the workspace license.</text>
+    <text x="258" y="208">Choose either license for each package.</text>
+    <text x="258" y="306">Choose MIT or Apache 2.0 for the original code.</text>
+    <text x="258" y="328">Keep the BSD notice for the MAME port in either case.</text>
+  </g>
+</svg>
