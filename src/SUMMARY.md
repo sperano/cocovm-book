@@ -57,7 +57,7 @@
 
 [Afterword: Building an Emulator with AI Agents]()
 [Appendix A. CoCo I/O Register Reference](appendix-a-io-registers.md)
-[Appendix B. MC6809 Opcode Map and Cycle Table]()
+[Appendix B. MC6809 Opcode Map and Cycle Table](appendix-b-mc6809-opcodes.md)
 [Appendix C. Machine Definition File Reference]()
 [Appendix D. MCP Tool Reference](appendix-d-mcp-tools.md)
 [Appendix E. Further Reading]()
