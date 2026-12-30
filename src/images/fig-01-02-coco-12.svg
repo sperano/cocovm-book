@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="398" viewBox="0 0 800 398" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" fill="#202124">
+  <title>How the CoCo 1 and CoCo 2 share RAM between the CPU and the display</title>
+  <rect width="800" height="398" fill="white"/>
+  <g stroke="#5F6368" stroke-width="1.6" fill="none">
+    <path d="M96 92V132H706 M304 92V132 M514 92V132 M706 92V170 M780 59H795V275H780 M96 132V192 M304 132V192 M514 192V165H622V59H632"/>
+    <path d="M96 258V301H304V258 M304 301H514V258 M514 301V336"/>
+    <path d="M12 225H4V59H12 M706 304V336"/>
+    <g fill="#E8F0FE">
+      <rect x="12" y="26" width="168" height="66" rx="8"/>
+      <rect x="214" y="26" width="180" height="66" rx="8"/>
+      <rect x="416" y="26" width="196" height="66" rx="8"/>
+      <rect x="632" y="26" width="148" height="66" rx="8"/>
+    </g>
+    <g fill="#E6F4EA">
+      <rect x="12" y="192" width="168" height="66" rx="8"/>
+      <rect x="214" y="192" width="180" height="66" rx="8"/>
+      <rect x="416" y="192" width="196" height="66" rx="8"/>
+    </g>
+    <rect x="632" y="246" width="148" height="58" rx="8" fill="#FFF4E5"/>
+    <g fill="#F1F3F4">
+      <rect x="416" y="336" width="196" height="46" rx="8"/>
+      <rect x="632" y="336" width="148" height="46" rx="8"/>
+    </g>
+  </g>
+  <g font-weight="bold">
+    <text x="96" y="54">MC6809E</text>
+    <text x="304" y="54">System ROM</text>
+    <text x="514" y="54">Cartridge port</text>
+    <text x="706" y="54">MC6821 × 2</text>
+    <text x="96" y="219">MC6883 SAM</text>
+    <text x="304" y="219">RAM</text>
+    <text x="514" y="219">MC6847 VDG</text>
+    <text x="706" y="281">Analog circuits</text>
+  </g>
+  <g fill="#5F6368">
+    <text x="96" y="77">Processor</text>
+    <text x="304" y="77">BASIC</text>
+    <text x="514" y="77">ROM and I/O</text>
+    <text x="706" y="77">PIAs</text>
+    <text x="96" y="242">Clocks and RAM</text>
+    <text x="304" y="242">Screen and program</text>
+    <text x="514" y="242">Text and graphics</text>
+    <text x="409" y="155">CPU address and data bus</text>
+    <text x="405" y="291">Video fetches</text>
+  </g>
+  <rect x="623" y="170" width="166" height="40" fill="#F1F3F4" stroke="#5F6368" rx="8"/>
+  <text x="706" y="196">Keyboard matrix</text>
+
+  <text x="514" y="365">Television via RF</text>
+  <text x="706" y="355">Joysticks</text>
+  <text x="706" y="374">Cassette</text>
+</svg>

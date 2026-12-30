@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="290" viewBox="0 0 800 290" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" fill="#202124">
+  <title>Clock divisions on an NTSC CoCo 3</title>
+  <rect width="800" height="290" fill="white"/>
+  <g stroke="#5F6368" stroke-width="1.6">
+    <path d="M190 145H228V48H318 M228 145H318 M228 145V242H318 M394 48H457 M394 145H457 M394 242H457" fill="none"/>
+    <rect x="10" y="105" width="180" height="80" rx="8" fill="#FFF4E5"/>
+    <g fill="#F1F3F4">
+      <rect x="318" y="25" width="76" height="46" rx="8"/>
+      <rect x="318" y="122" width="76" height="46" rx="8"/>
+      <rect x="318" y="219" width="76" height="46" rx="8"/>
+    </g>
+    <rect x="457" y="10" width="330" height="76" rx="8" fill="#E6F4EA"/>
+    <rect x="457" y="107" width="330" height="76" rx="8" fill="#E8F0FE"/>
+    <rect x="457" y="204" width="330" height="76" rx="8" fill="#E8F0FE"/>
+  </g>
+  <g font-weight="bold">
+    <text x="100" y="141">28.636363 MHz</text>
+    <text x="356" y="54">÷ 8</text>
+    <text x="356" y="151">÷ 32</text>
+    <text x="356" y="248">÷ 16</text>
+    <text x="622" y="42">3.579545 MHz</text>
+    <text x="622" y="139">0.895 MHz</text>
+    <text x="622" y="236">1.790 MHz</text>
+  </g>
+  <g fill="#5F6368">
+    <text x="100" y="166">Master crystal</text>
+    <text x="622" y="67">Color subcarrier and fast timer input</text>
+    <text x="622" y="164">Normal CPU speed</text>
+    <text x="622" y="261">Double CPU speed</text>
+  </g>
+</svg>

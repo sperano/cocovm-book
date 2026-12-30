@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="424" viewBox="0 0 800 424" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" fill="#202124">
+  <title>What answers a CPU read at power-on in CoCoVM</title>
+  <rect width="800" height="424" fill="white"/>
+  <g font-weight="bold">
+    <text x="238" y="31">CoCo 1 or 2 with 64K</text>
+    <text x="605" y="31">CoCo 3 with 128K</text>
+  </g>
+  <g stroke="#5F6368" stroke-width="1.4">
+    <rect x="80" y="54" width="316" height="82" fill="#E6F4EA"/>
+    <rect x="447" y="54" width="316" height="82" fill="#E6F4EA"/>
+    <rect x="80" y="136" width="316" height="46" fill="#E8F0FE"/>
+    <rect x="80" y="182" width="316" height="46" fill="#E8F0FE"/>
+    <rect x="447" y="136" width="316" height="92" fill="#E8F0FE"/>
+    <rect x="80" y="228" width="316" height="52" fill="#FFF4E5"/>
+    <rect x="447" y="228" width="316" height="52" fill="#FFF4E5"/>
+    <rect x="80" y="280" width="316" height="52" fill="#F1F3F4"/>
+    <rect x="447" y="280" width="316" height="52" fill="#F1F3F4"/>
+    <rect x="80" y="332" width="316" height="50" fill="#E8F0FE"/>
+    <rect x="447" y="332" width="316" height="50" fill="#E8F0FE"/>
+  </g>
+  <g font-family="monospace" text-anchor="end" fill="#5F6368">
+    <text x="70" y="60">$0000</text>
+    <text x="70" y="142">$8000</text>
+    <text x="70" y="188">$A000</text>
+    <text x="70" y="234">$C000</text>
+    <text x="70" y="286">$FF00</text>
+    <text x="70" y="338">$FFE0</text>
+    <text x="70" y="382">$FFFF</text>
+  </g>
+  <text x="238" y="101">Lower 32K of RAM</text>
+  <text x="605" y="101">32K RAM window</text>
+  <text x="238" y="165">Extended Color BASIC if fitted</text>
+  <text x="238" y="211">Color BASIC</text>
+  <text x="605" y="188">Internal BASIC ROM</text>
+  <text x="238" y="260">Cartridge window</text>
+  <text x="605" y="260">Cartridge window</text>
+  <text x="238" y="312">I/O, gaps and SAM controls</text>
+  <text x="605" y="312">I/O, GIME and SAM controls</text>
+  <text x="238" y="363">Color BASIC mirror</text>
+  <text x="605" y="363">Fixed internal ROM</text>
+  <text x="421" y="410" fill="#5F6368">CPU reads before the first instruction · Address ranges drawn out of scale</text>
+</svg>
