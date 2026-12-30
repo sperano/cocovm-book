@@ -63,4 +63,4 @@
 [Appendix D. MCP Tool Reference](appendix-d-mcp-tools.md)
 [Appendix E. Further Reading](appendix-e-further-reading.md)
 
-[Glossary]()
+[Glossary](glossary.md)
