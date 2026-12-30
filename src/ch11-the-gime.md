@@ -1,16 +1,16 @@
 # The GIME: CoCo 3 Graphics
 
-Type `WIDTH 80` on a CoCo 3 and the screen changes character. The letters become narrower, the border disappears from the sides, and twice as much text fits on each line. This is not the old MC6847 being pushed beyond its specification. The CoCo 3 has no MC6847. Its custom Graphics Interrupt Memory Enhancement chip—the GIME—replaces the earlier machine's display generator, address multiplexer, memory controller, timer, and part of its interrupt logic.
+Type `WIDTH 80` on a CoCo 3 and the screen changes character. The letters become narrower, the border disappears from the sides, and each line now holds 80 characters instead of 32. This is not the old MC6847 being pushed beyond its specification. The CoCo 3 has no MC6847. Its custom Graphics Interrupt Memory Enhancement chip—the GIME—replaces the earlier machine's display generator, address multiplexer, memory controller, timer, and part of its interrupt logic.
 
 Compatibility is only one face of the chip. In its native video modes the GIME fetches directly from physical RAM, draws text in 32, 40, 64, or 80 columns, and unpacks graphics from one to four bits per pixel. Sixteen palette registers choose colors. A vertical window places as many as 225 picture lines on a 240-line canvas. Horizontal and vertical offsets turn a larger memory surface into a scrolling viewport.
 
-The most consequential change is less visible: CoCoVM paints a CoCo 3 field one scanline at a time. Most video registers remain live while the beam moves. A program can replace a palette entry or the border color halfway down the screen and get two colors in one field. A smaller group of values waits for the next field. That division—live now or latched later—is the difference between an ordinary framebuffer and the raster effects that give the GIME much of its personality.
+CoCoVM paints a CoCo 3 field one scanline at a time. It reads most video registers as the beam moves and latches a few at the start of the field.
 
-By the end of this chapter, you can decode the GIME's native text and graphics modes, calculate a physical video address, follow the scroll counters across their 256-byte seam, and predict whether a register write changes the next scanline or the next field. You can also identify the model's explicit approximations: one invalid color encoding is mapped to its nearest useful behavior, and the troublesome 210-line setting is rendered as a centered window rather than as the real chip's failure mode.
+Try predicting the effect of two writes. Change the palette and you can split a field in two. Change the screen's starting address and you have to wait until the next field to see the result. The address and scanline counters explain the difference.
 
 ## Eight Video Registers and Sixteen Colors
 
-The GIME's primary control block begins at `$FF90`. Chapter 7, [*The Address Space: SAM and the GIME MMU*](ch07-the-address-space.md), covered INIT0, INIT1, the interrupt enables, and the MMU. Native video starts at `$FF98`. The eight bytes through `$FF9F` describe what to draw and where to fetch it. Sixteen palette registers live separately at `$FFB0` through `$FFBF`.
+The GIME's primary control block begins at `$FF90`. [Chapter 7, *The Address Space: SAM and the GIME MMU*](ch07-the-address-space.md) covered INIT0, INIT1, the interrupt enables, and the MMU. Native video starts at `$FF98`. The eight bytes through `$FF9F` describe what to draw and where to fetch it. Sixteen palette registers live separately at `$FFB0` through `$FFBF`.
 
 ![The GIME video register map groups mode, geometry, address, scrolling, and palette controls.](images/fig-11-01-register-map.svg)
 *Figure 11-1. The GIME video register map groups mode, geometry, address, scrolling, and palette controls.*
@@ -25,7 +25,7 @@ The LPR table deserves caution. The implemented values for `%000` through `%110`
 
 `$FF9C` is vertical scroll. Its low nibble seeds the scanline-within-row counter at the start of a native field. `$FF9D` and `$FF9E` form the 16-bit vertical offset. Multiply that value by eight to obtain the physical video base; the fetch bypasses the CPU MMU. `$FF9F` holds HVEN in bit 7 and a seven-bit horizontal offset. The offset is measured in pairs of bytes.
 
-The video and timer registers read as zero in CoCoVM, matching their write-only hardware role. Palette registers do read back. That asymmetry is useful when debugging: code that verifies a VMODE write by reading `$FF98` is verifying open-bus luck on a real machine, not the setting.
+CoCoVM returns zero when you read the write-only video and timer registers. You can read the palette registers back. To check a VMODE write at `$FF98`, watch what happens on the screen.
 
 The implementation condenses the geometry into short lookup tables:
 
@@ -55,7 +55,7 @@ pub const GFX_BYTES_PER_ROW: [usize; 8] = [16, 20, 32, 40, 64, 80, 128, 160];
 /// colours. CRES=%11 is undefined on the GIME; 4 bpp is the closest behaviour.
 pub const GFX_BPP: [usize; 4] = [1, 2, 4, 4];
 ```
-*Listing 11-1. Lookup tables preserve the GIME's irregular line, column, and packing choices (crates/coco-core/src/gime.rs, lines 117–140).*
+*Listing 11-1. Lookup tables preserve the GIME's irregular line, column, and packing choices (`crates/coco-core/src/gime.rs`, lines 117–140).*
 
 These tables are deliberately not a single mode enum. Software can change LPF without changing HRES, or switch packing while leaving the address and row counters alone. The renderer keeps those controls independent because the chip does.
 
@@ -105,20 +105,22 @@ for col in 0..mode.cols {
     };
     let underline_here = underlined && Some(line_in_row) == underline;
 ```
-*Listing 11-2. The text painter decodes an optional attribute byte before selecting a glyph row (crates/coco-core/src/gime_video.rs, lines 320–348).*
+*Listing 11-2. The text painter decodes an optional attribute byte before selecting a glyph row (`crates/coco-core/src/gime_video.rs`, lines 320–348).*
 
 `WIDTH 80` demonstrates the complete route through real software. The CoCo 3 ROM clears INIT0's COCO bit, writes `$03` to VMODE for eight-line text, writes `$15` to VRES for 80 columns with attributes, and sets the vertical offset for physical address `$6C000`. CoCoVM's integration test boots the real ROM to the BASIC prompt and applies that register image. The test is not a visual imitation of `WIDTH 80`; it runs through the machine bus and the same renderer used by the frontend.
 
-TODO(screenshot): Capture a CoCoVM `WIDTH 80` screen that uses at least three foreground colors, two background colors, blinking text, and underlined text; crop to the emulated 640 by 240 display as Figure 11-6.
+TODO(screenshot): Capture a CoCoVM `WIDTH 80` screen that uses at least three foreground colors, two background colors, blinking text, and underlined text; crop to the emulated 640 by 240 display as Figure 11-3.
+
+*Figure 11-3. An 80-column screen combines foreground and background colors with blink and underline.*
 
 ## Native Graphics: Bytes First, Pixels Second
 
 Set BP and VRES becomes a packed-pixel description. HRES selects 16, 20, 32, 40, 64, 80, 128, or 160 bytes per row. CRES normally selects one, two, or four bits per pixel: eight, four, or two pixels per byte. Multiply bytes per row by pixels per byte to get the logical width.
 
-That arithmetic produces more combinations than software usually names. Figure 11-3 shows what CoCoVM decodes. The two widest rows have a special case at CRES `%00`: hardware does not guarantee a 1,024- or 1,280-pixel mode, and MAME aliases the combination to two bits per pixel. CoCoVM does the same, producing 512 or 640 pixels. CRES `%11` is undefined; the emulator uses four bits per pixel as the closest behavior and says so in the source.
+That arithmetic produces more combinations than software usually names. Figure 11-4 shows what CoCoVM decodes. The two widest rows have a special case at CRES `%00`: hardware does not guarantee a 1,024- or 1,280-pixel mode, and MAME aliases the combination to two bits per pixel. CoCoVM does the same, producing 512 or 640 pixels. CRES `%11` is undefined; the emulator uses four bits per pixel as the closest behavior and says so in the source.
 
-![Each HRES and CRES pair determines bytes per row, bits per pixel, and logical width.](images/fig-11-03-graphics-matrix.svg)
-*Figure 11-3. Each HRES and CRES pair determines bytes per row, bits per pixel, and logical width.*
+![Each HRES and CRES pair determines bytes per row, bits per pixel, and logical width.](images/fig-11-04-graphics-matrix.svg)
+*Figure 11-4. Each HRES and CRES pair determines bytes per row, bits per pixel, and logical width.*
 
 Pixels are packed most significant first. At one bit per pixel, bit 7 selects palette register 0 or 1 for the leftmost sample. At two bits, bits 7–6 select registers 0–3. At four bits, the high nibble selects registers 0–15. The canvas scale is again integral. `HSCREEN 2`, for example, writes `$80` to VMODE and `$1E` to VRES: 160 bytes, four bits per pixel, and 320 logical pixels. Each logical pixel is doubled to fill the wide 640-pixel span.
 
@@ -130,8 +132,8 @@ LPR still participates in graphics. BASIC's HSCREEN setup chooses one line per r
 
 LPF selects 192, 200, 210, or 225 active lines. CoCoVM places each body within its fixed 640 by 240 canvas using top offsets of 25, 23, 15, and 8 rows. The 192- and 200-line windows leave 23 and 17 rows below them; the 210-line approximation is centered. Because an odd-height body cannot split the remaining lines evenly, the 225-line window leaves eight rows above and seven below.
 
-![LPF places 192, 200, 210, or 225 active lines within the 240-line canvas.](images/fig-11-04-vertical-windows.svg)
-*Figure 11-4. LPF places 192, 200, 210, or 225 active lines within the 240-line canvas.*
+![LPF places 192, 200, 210, or 225 active lines within the 240-line canvas.](images/fig-11-05-vertical-windows.svg)
+*Figure 11-5. LPF places 192, 200, 210, or 225 active lines within the 240-line canvas.*
 
 The `%10` choice needs a warning. Written descriptions call it 210 lines, but the real GIME's counter is glitched and can run as an effectively infinite count. CoCoVM chooses a centered 210-line approximation. Tests verify that its active rectangle begins at row 15 and has height 210. They verify the approximation, not the faulty silicon behavior.
 
@@ -147,8 +149,8 @@ Horizontal offset adds twice its low seven-bit value to every row fetch. An offs
 
 HVEN decides the distance to the next memory row, not whether the seam exists. With HVEN set, every row has a 256-byte pitch. Without it, the pitch is the number of bytes consumed by the current mode: 160 for 80-column attributed text or `HSCREEN 2`, 80 for un-attributed 80-column text or a particular graphics setting, and so on. The fetch itself still wraps within 256 bytes.
 
-![The horizontal offset moves a fetch window in two-byte steps across a 256-byte seam, while HVEN fixes row pitch at 256 bytes.](images/fig-11-05-horizontal-seam.svg)
-*Figure 11-5. The horizontal offset moves a fetch window in two-byte steps across a 256-byte seam, while HVEN fixes row pitch at 256 bytes.*
+![The horizontal offset moves a fetch window in two-byte steps across a 256-byte seam, while HVEN fixes row pitch at 256 bytes.](images/fig-11-06-horizontal-seam.svg)
+*Figure 11-6. The horizontal offset moves a fetch window in two-byte steps across a 256-byte seam, while HVEN fixes row pitch at 256 bytes.*
 
 This distinction explains the “peculiar things” that appear when a program scrolls a wide display without arranging memory around the seam. Suppose a 160-byte row begins at offset 200. The renderer fetches bytes 200 through 255, wraps, and then fetches 0 through 103. With HVEN set, the following displayed row starts 256 bytes after the original base and applies the same window. With HVEN clear, the row base advances only 160 bytes before the offset is applied again.
 
@@ -175,7 +177,7 @@ impl FieldScan {
     }
 }
 ```
-*Listing 11-3. Field start latches the video base, legacy/native choice, and smooth-scroll seed (crates/coco-core/src/gime_video.rs, lines 139–155).*
+*Listing 11-3. Field start latches the video base, legacy/native choice, and smooth-scroll seed (`crates/coco-core/src/gime_video.rs`, lines 139–155).*
 
 The vertical offset therefore does not make a raster split. Write `$FF9D` or `$FF9E` halfway down the display and the rest of that field continues from the base already in `FieldScan`. The next field starts from the new address. Vertical scroll follows the same rule because it seeds a counter once; changing the seed does not rewrite a counter already in motion.
 
@@ -225,9 +227,9 @@ pub fn paint_scanline(
     advance_scan(scan, g, row_bytes);
 }
 ```
-*Listing 11-4. Each scanline resolves the live palette, border, geometry, mode, and horizontal offset around the field-latched scan state (crates/coco-core/src/gime_video.rs, lines 270–307).*
+*Listing 11-4. Each scanline resolves the live palette, border, geometry, mode, and horizontal offset around the field-latched scan state (`crates/coco-core/src/gime_video.rs`, lines 270–307).*
 
-This design rejects a common shortcut: rendering the whole field from one register snapshot after CPU execution reaches vertical sync. That shortcut produces ordinary BASIC screens but erases raster splits. CoCoVM instead paints as the machine crosses each scanline boundary, preserving the order between CPU writes and display work. Chapter 8, [*Keeping Time*](ch08-keeping-time.md), follows the clock and interrupt path that determines those boundaries.
+This design rejects a common shortcut: rendering the whole field from one register snapshot after CPU execution reaches vertical sync. That shortcut produces ordinary BASIC screens but erases raster splits. CoCoVM instead paints as the machine crosses each scanline boundary, preserving the order between CPU writes and display work. [Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md) follows the clock and interrupt path that determines those boundaries.
 
 The COCO bit is field-latched because it selects two different pipelines. A field that begins in compatibility mode finishes through the legacy renderer even if software clears COCO halfway down. The next field uses the native path. The reverse transition waits as well. CoCoVM's integration test changes the bit, runs the current field, and then runs another before asserting the switch.
 
@@ -235,7 +237,7 @@ The COCO bit is field-latched because it selects two different pipelines. A fiel
 
 Each palette register and the border register hold a six-bit GIME color value. On an RGB monitor the bits are `RGBrgb`: the capital letters are the high bit of red, green, and blue, and the lowercase letters are the corresponding low bits. Each two-bit channel expands from 0 through 3 to `$00`, `$55`, `$AA`, or `$FF`. Value `$12`, for example, becomes full green in the emulator's RGB path.
 
-Composite output cannot be calculated by unpacking those bits as independent channels. CoCoVM uses a 64-entry table of colors measured from real hardware and carried through MAME. BPI chooses a second 64-entry table with the burst phase inverted. MOCH averages the resolved red, green, and blue channels to produce grey. BPI and MOCH therefore affect composite output only. The RGB path ignores both, as a real RGB monitor ignores the composite encoder.
+Composite output cannot be calculated by unpacking those bits as independent channels. CoCoVM uses a 64-entry table of colors measured from real hardware and carried through MAME. BPI chooses a second 64-entry table with the burst phase inverted. MOCH averages the resolved red, green, and blue channels to produce gray. BPI and MOCH therefore affect composite output only. The RGB path ignores both, as a real RGB monitor ignores the composite encoder.
 
 ```rust,ignore
 impl GIME {
@@ -272,19 +274,21 @@ impl GIME {
     }
 }
 ```
-*Listing 11-5. Monitor choice selects direct RGBrgb decoding or a measured, BPI-sensitive composite table, with MOCH applied last (crates/coco-core/src/gime/palette.rs, lines 52–84).*
+*Listing 11-5. Monitor choice selects direct RGBrgb decoding or a measured, BPI-sensitive composite table, with MOCH applied last (`crates/coco-core/src/gime/palette.rs`, lines 52–84).*
 
 The monitor is an emulator configuration, not another GIME register. Real hardware drives both outputs, and the attached cable decides which signal reaches the display. Keeping monitor type outside the register set prevents software from changing a physical connection by writing an invented bit.
 
 TODO(screenshot): Capture an `HSCREEN 2` picture in CoCoVM with a single mid-field palette-register change that produces a clear horizontal color split; crop to the emulated 640 by 240 display as Figure 11-7.
 
+*Figure 11-7. One palette write changes the color partway down the picture.*
+
 ## The Compatible Face
 
-Set INIT0 COCO and the GIME presents a CoCo 1/2-compatible video system. The SAM strobe addresses remain available beneath it: writes to `$FFC0` through `$FFC5` select the legacy V bits, and `$FFC6` through `$FFD3` select the display page. PIA1 still supplies the MC6847-style GM and CSS controls. Chapter 10, [*The MC6847 VDG*](ch10-the-mc6847-vdg.md), describes their byte formats and color sets.
+Set INIT0 COCO and the GIME presents a CoCo 1/2-compatible video system. The SAM strobe addresses remain available beneath it: writes to `$FFC0` through `$FFC5` select the legacy V bits, and `$FFC6` through `$FFD3` select the display page. PIA1 still supplies the MC6847-style GM and CSS controls. [Chapter 10, *The MC6847 VDG: Text, Semigraphics, and PMODE*](ch10-the-mc6847-vdg.md) describes their byte formats and color sets.
 
 The resemblance is behavioral rather than physical. A CoCo 3 has neither an MC6883 nor an MC6847. The GIME uses its own character generator and its own row model. At field start, compatibility mode seeds the row base from the SAM page and forces the line-within-row counter to zero. The V bits choose legacy graphics row cadence. PIA1 chooses horizontal decode and color interpretation.
 
-Compatibility mode also resolves colors through the GIME palette registers. This is why a CoCo 3 can alter colors in an old-style screen that were fixed on a CoCo 1 or CoCo 2. The compatible text generator follows the later T1-style lowercase selection rule but uses the GIME's own font. Chapter 10 compares the three font sources and their observable glyph differences.
+Compatibility mode also resolves colors through the GIME palette registers. This is why a CoCo 3 can alter colors in an old-style screen that were fixed on a CoCo 1 or CoCo 2. The compatible text generator follows the later T1-style lowercase selection rule but uses the GIME's own font. [Chapter 10](ch10-the-mc6847-vdg.md) compares the three font sources and their observable glyph differences.
 
 The COCO choice waits for the next field, but live compatibility controls can still change between lines once that path is active. The GIME supplies the timing and palette around the legacy interpretation. This mixture is exactly why CoCoVM does not model compatibility as “pretend the machine is a CoCo 2.” It retains the CoCo 3 bus, GIME memory, palette, and scanline schedule.
 
@@ -300,10 +304,10 @@ One test removes the harness from the critical path. A small hand-assembled ROM 
 
 Finally, `tests/gime_modes.rs` boots the real CoCo 3 ROM. It applies the ROM's own register images for `WIDTH 80` and `HSCREEN 2`, verifies the stable 640 by 240 framebuffer, and switches back to compatible mode. This test requires the copyrighted ROM as an external test asset; the book repository contains neither its bytes nor an excerpt.
 
-The remaining uncertainty is stated with the behavior it affects. LPF `%10` is not real-chip accurate. CRES `%11` is undefined and treated as four bits per pixel. CRES `%00` with 128- or 160-byte rows aliases to two bits per pixel rather than promising impossible widths. H50 is stored but does not dynamically change configured machine timing. These limits keep an implementation choice from becoming a hardware claim.
+Keep four limits in mind when you compare a picture with hardware. CoCoVM centers a 210-line image for LPF `%10`, treats undefined CRES `%11` as four bits per pixel, and uses two bits per pixel for CRES `%00` with 128- or 160-byte rows. It stores H50 but keeps the field rate you chose when configuring the machine.
 
 The `demo_frames` harness can save headless frames for comparison with MAME reference pictures. That comparison is valuable for whole-screen geometry and color, but a screenshot alone cannot establish scanline timing. The split tests do: they identify the exact row above and below a write and distinguish a live register from a field latch.
 
-The 80-column screen from the opening is now a sequence of decisions. INIT0 selects the native pipeline for a field. VMODE chooses text and an eight-line row. VRES chooses 80 columns, attributes, and a 192-line window. The vertical offset becomes a physical address; each character and attribute pair selects a glyph and two palette entries; the renderer paints one line and advances its shared row counter.
+You can now read the register values behind `WIDTH 80`. INIT0 selects the native pipeline for a field. VMODE chooses text and an eight-line row. VRES chooses 80 columns, attributes, and a 192-line window. The vertical offset becomes a physical address; each character and attribute pair selects a glyph and two palette entries; the renderer paints one line and advances its shared row counter.
 
-Graphics changes the decoder, not the structure. HRES chooses bytes, CRES chooses packing, and the same address and scanline machinery feeds the result. Because palette, mode, border, and offset remain live, software can bend that structure while the field is being drawn. The next chapter follows the pixels after the GIME, through composite encoding, artifact color, and the display that turns samples into a television picture.
+Graphics changes the decoder, not the structure. HRES chooses bytes, CRES chooses packing, and the same address and scanline machinery feeds the result. A palette write can split the picture between two lines, while a change to the vertical offset waits for the next field. [Chapter 12, *Through a Television: Composite Video, Artifacts, and Presentation*](ch12-through-a-television.md) follows the pixels after the GIME, through composite encoding, artifact color, and the display that turns samples into a television picture.

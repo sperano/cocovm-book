@@ -11,7 +11,7 @@ The map follows `bus/regs.rs`, `bus/io.rs`, and `bus/sam_path.rs` under
 `crates/coco-core/src/` at `c0d4ca7`. *Open bus* reads as `$FF` in CoCoVM.
 An unmapped write has no effect. The CoCo 3 tables assume the usual
 `io_enabled` setting. With it off, `$FF00`–`$FFDF` follows the memory map,
-and writes reach underlying RAM. See [Chapter 7, *The Address Space*](ch07-the-address-space.md).
+and writes reach underlying RAM. See [Chapter 7, *The Address Space: SAM and the GIME MMU*](ch07-the-address-space.md).
 
 To trace a register past the bus, start with `pia.rs` for the ports,
 `gime.rs` for the CoCo 3, and `sam.rs` for the earlier machines.
@@ -19,18 +19,22 @@ Cartridge routing lives in `cart/multipak.rs`. The storage handlers are
 in `fdc/disk_cart.rs` and `vhd.rs`. The serial, clock, speech and stereo
 ports are in `rs232.rs`, `rtc.rs`, `ssc.rs` and `orch90.rs`.
 
+Try the keyboard example in the [Preface](preface.md). If you see
+a read of `$FF00`, check bit 2 of the last write to `$FF01` before
+you interpret the result.
+
 ## $FF00–$FF3F · Peripheral Interface Adapters
 
 All three models decode only the low two address bits within each PIA's
 window. Add any multiple of four through `$1C` to a listed address to get
 another name for the same register. For example, `$FF3E` and `$FF22` both
-reach PIA1 side B. See [Chapter 9, *The PIAs*](ch09-the-pias.md).
+reach PIA1 side B. See [Chapter 9, *The PIAs: Keyboard, Joysticks, and the Lines Between*](ch09-the-pias.md).
 
 | Address | Device | Port data and control lines | Chapter |
 | --- | --- | --- | --- |
 | `$FF00` | PIA0 A | Read active-low keyboard rows 6–0, with buttons on 3–0, and joystick comparator on 7. Writes load the output latch. | [9](ch09-the-pias.md) |
 | `$FF01` | PIA0 CRA | CA1 senses horizontal sync. CA2 selects X (0) or Y (1) and sound source bit 0. | [9](ch09-the-pias.md) |
-| `$FF02` | PIA0 B | Drive keyboard columns 7–0 low to select them. Read back the port pins. | [9](ch09-the-pias.md) |
+| `$FF02` | PIA0 B | Drive a column low to scan it. Read back the output latch on output pins and the input level on the others. | [9](ch09-the-pias.md) |
 | `$FF03` | PIA0 CRB | CB1 senses field sync. CB2 selects right (0) or left (1) and sound source bit 1. | [9](ch09-the-pias.md) |
 | `$FF20` | PIA1 A | Read cassette input on 0. Write serial output on 1 and the DAC on 7–2. | [9](ch09-the-pias.md), [13](ch13-making-noise.md), [15](ch15-cassettes.md), [19](ch19-printers-serial-ports-and-the-clock.md) |
 | `$FF21` | PIA1 CRA | CA2 operates the cassette motor relay. | [15](ch15-cassettes.md) |
@@ -53,7 +57,7 @@ interrupt. PIA0 drives IRQ and PIA1 drives FIRQ.
 On a CoCo 1 or CoCo 2, the RAM probe at `$FF22` bit 2 reads low below
 16K, high from 16K up to but excluding 32K, and follows PIA0 PB6 from
 32K up. On a CoCo 3 it floats high.
-For the connections that share these pins, see [Chapter 10, *The MC6847 VDG*](ch10-the-mc6847-vdg.md), [Chapter 13, *Making Noise*](ch13-making-noise.md), [Chapter 15, *Cassettes*](ch15-cassettes.md), and [Chapter 19, *Printers, Serial Ports, and the Clock*](ch19-printers-serial-ports-and-the-clock.md).
+For the connections that share these pins, see [Chapter 10, *The MC6847 VDG: Text, Semigraphics, and PMODE*](ch10-the-mc6847-vdg.md), [Chapter 13, *Making Noise: The DAC, the Beeper, and the Audio Pipeline*](ch13-making-noise.md), [Chapter 15, *Cassettes*](ch15-cassettes.md), and [Chapter 19, *Printers, Serial Ports, and the Clock*](ch19-printers-serial-ports-and-the-clock.md).
 
 The sound source follows CB2 and CA2 on PIA0. In that order, `%00`
 selects the DAC, `%01` the cassette, `%10` the cartridge and `%11` ground.
@@ -90,7 +94,7 @@ selects side 1 on drives 0–2, or drive 3 when bits 2–0 are clear.
 Bit 5 gates NMI from INTRQ. CoCoVM omits FM/MFM encoding and stores
 bit 4 without applying write precompensation. Bit 3 starts the motors.
 Bits 2, 1 and 0 select drives 2, 1 and 0 in descending priority. INTRQ clears HALT enable.
-With Becker enabled, you can still write DSKREG at `$FF43`. See [Chapter 16, *Floppy Disks*](ch16-floppy-disks.md).
+With Becker enabled, you can still write DSKREG at `$FF43`. See [Chapter 16, *Floppy Disks: The WD1773 and the FD-502*](ch16-floppy-disks.md).
 
 At `$FF48`, the high nibble selects restore (`$0`), seek (`$1`), step
 (`$2`–`$3`), step in (`$4`–`$5`), step out (`$6`–`$7`), read sector
@@ -152,7 +156,7 @@ The CoCo 1 and CoCo 2 leave `$FF7F` open and drop writes.
 Only the CoCo 3 decodes these registers. On a CoCo 1 or CoCo 2 the
 whole range reads `$FF` and ignores writes. On a CoCo 3 select the drive
 first. Each drive keeps its own logical record number (LRN), buffer
-address and status. See [Chapter 18, *Hard Disks and DriveWire*](ch18-hard-disks-and-drivewire.md).
+address and status. See [Chapter 18](ch18-hard-disks-and-drivewire.md).
 
 | Address | Read | Write | Chapter |
 | --- | --- | --- | --- |
@@ -208,12 +212,12 @@ select timer, horizontal border, vertical border, serial, keyboard
 and cartridge. CoCoVM leaves the serial source inactive. Clearing an enable also clears the corresponding pending flag.
 Reading `$FF92` leaves any flags in `$FF93` pending.
 A timer value of zero stops the count. A nonzero value counts two extra
-ticks on each load. See [Chapter 8, *Keeping Time*](ch08-keeping-time.md).
+ticks on each load. See [Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md).
 
 ### $FF98–$FFBF · Video and Memory
 
 The eight video controls read as `$00`. CoCoVM stores the written bytes.
-Use the fields below to decode a trace. See [Chapter 11, *The GIME*](ch11-the-gime.md).
+Use the fields below to decode a trace. See [Chapter 11, *The GIME: CoCo 3 Graphics*](ch11-the-gime.md).
 
 | CoCo 3 | Write | Chapter |
 | --- | --- | --- |
@@ -273,7 +277,7 @@ V and F even while native video is active.
 Every model drops writes here, even with TY set. The CoCo 1 and CoCo 2
 read a mirror of Color BASIC at `$BFE0`–`$BFFF`. The CoCo 3 reads the last
 32 bytes of internal ROM regardless of the MMU and cartridge selection.
-The CPU fetches the high byte of each vector first. See [Chapter 4, *The MC6809 Programmer's Model*](ch04-the-mc6809-programmers-model.md) and Chapter 7.
+The CPU fetches the high byte of each vector first. See [Chapter 4, *The MC6809 Programmer's Model*](ch04-the-mc6809-programmers-model.md) and [Chapter 7](ch07-the-address-space.md).
 
 | Address | Read | Chapter |
 | --- | --- | --- |

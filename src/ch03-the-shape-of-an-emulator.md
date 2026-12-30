@@ -4,27 +4,21 @@ A Color Computer starts with an MC6809E reading a reset vector. Within a
 fraction of a second it has fetched thousands of instructions, touched RAM and
 ROM, configured two PIAs and the video hardware, scanned the keyboard, and
 painted a BASIC prompt. CoCoVM produces the same result without any of those
-parts being present. The prompt is the visible proof that a collection of Rust
-structs has agreed on what the missing hardware would have done.
+parts being present. How can a Rust program do
+the work of all those chips?
 
-That agreement is the emulator. The word sometimes suggests a CPU interpreter,
-but a useful machine emulator is much larger: it implements the behavior at the
-pins around the processor as well as the instructions inside it. It must decide
-which device receives each address, when an interrupt becomes visible, which
-pixel a byte produces, and how a sound made in emulated time reaches a host audio
-device. The desktop window is only the outermost layer.
-
-This chapter gives you a map of CoCoVM before we visit those details. By the end,
-you can follow one instruction through the CPU and bus, follow one field through
-the timing loop, and know where to look when a later chapter names a device. The
-map has two landmarks: a tiny `Bus` trait and an ownership split in `Machine`.
-Nearly every other design choice grows from them.
+Follow one store to `$FF20`. The processor needs to know how to write a
+byte there. The bus needs to know which device answers. And if the byte
+changes the sound coming out of the speaker, the machine needs to know
+when you wrote it. You can follow the whole trip through the
+`Bus` trait and the `Machine` struct.
 
 ## How Close Is Close Enough?
 
 An emulator is a program that reproduces hardware behavior closely enough that
 software written for the hardware cannot distinguish the model in the ways that
-matter. “Closely enough” is not one fixed point. It is a stack of promises.
+matter. To decide how close you need to get, ask
+what the program can observe.
 
 At the instruction level, the processor must produce the right registers, memory
 writes, flags, and control flow. At the cycle level, it must also take the right
@@ -43,11 +37,10 @@ It is not a circuit simulator, however. Analog effects are deliberate models,
 not solutions to the voltages in a schematic. Later chapters identify the places
 where real-hardware behavior remains unverified.
 
-This definition also explains why a BASIC prompt is a strong integration test.
-The ROM reaches it only if instruction execution, reset vectors, address decode,
-RAM, I/O registers, sync interrupts, and video memory all cooperate. It does not
-prove every corner of any one part, but it proves that the parts speak to one
-another.
+Think about how many things have to work before you see that prompt.
+The processor has to find its reset vector and execute the instructions it
+finds there. BASIC has to write to RAM, and the display has to read the
+same bytes. The prompt gives you a place to start testing. Try a key next.
 
 ## Five Crates, One Machine
 
@@ -65,7 +58,7 @@ the microcontroller inside the Speech/Sound Cartridge. The machine crate,
 `coco-core`, depends on both processor crates and owns the SAM, GIME, PIAs,
 memory, media controllers, audio sources, and other devices. `coco-egui` depends
 on the core and supplies native windows, input, audio output, the debugger, the
-virtual machine manager, and the MCP server. `cocovm-test-assets` is a
+virtual machine manager, and the Model Context Protocol (MCP) server. `cocovm-test-assets` is a
 development-only helper that locates ROMs and fetches the separate disk-image
 bundle used by some tests.
 
@@ -139,7 +132,7 @@ pub trait Bus {
     }
 }
 ```
-*Listing 3-1. The CPU's interface to the machine (crates/mc6809/src/lib.rs, lines 29–49).*
+*Listing 3-1. The CPU's interface to the machine (`crates/mc6809/src/lib.rs`, lines 29–49).*
 
 The surprising detail is `&mut self` on `read`. A memory read sounds passive,
 but an I/O read can be an action. Reading a PIA data register may clear an
@@ -165,8 +158,8 @@ through reads and writes, mutates the machine around it. A design in which
 asks Rust to mutably borrow the CPU field and its containing value at the same
 time.
 
-CoCoVM makes the two borrows visibly disjoint. The CPU is one field. The bus is
-everything else.
+CoCoVM makes the two borrows visibly disjoint. The CPU and the bus
+occupy separate fields.
 
 ```rust,ignore
 /// The whole emulated machine.
@@ -181,9 +174,9 @@ pub struct Machine {
     // ...
 }
 ```
-*Listing 3-2. The ownership split at the center of the emulator (crates/coco-core/src/machine.rs, lines 75–84).*
+*Listing 3-2. The ownership split at the center of the emulator (`crates/coco-core/src/machine.rs`, lines 75–155, excerpted).*
 
-![The Machine owns the CPU beside a bus that owns the emulated devices](images/fig-03-02-machine-and-bus.svg)
+![The `Machine` owns the CPU beside a bus that owns the emulated devices.](images/fig-03-02-machine-and-bus.svg)
 *Figure 3-2. The `Machine` owns the CPU beside a bus that owns the emulated devices.*
 
 `SystemBus` is an owned tree. It holds RAM and the ROM connection, GIME, SAM,
@@ -232,12 +225,11 @@ that count to advance devices that run alongside it. A peripheral does not need
 to know which opcode happened, only how much emulated time passed and which bus
 signals changed.
 
-If the instruction crosses the current scanline's budget, `end_of_line` runs.
-The audio path now reconstructs samples across the line from the transition it
-recorded and the state at the line's left edge. Video paints the corresponding
-scanline from the current device and memory state. Sync signals and the GIME
-timer advance. These operations happen at a defined machine boundary, not when
-the host happens to repaint its window.
+When the instruction uses up the current scanline's budget, `end_of_line`
+pulses horizontal sync and checks for a field-sync edge. It calls the
+scanline renderer, flushes the line's audio samples, and then advances
+the GIME timer on a CoCo 3. The CoCo 1 and CoCo 2 paint the picture at
+the end of the field.
 
 After enough instructions and lines, the field completes. A headless caller can
 inspect the framebuffer immediately or run another field. The desktop frontend
@@ -262,27 +254,22 @@ than starting at the visible symptom.
 
 The CPU reports time in cycles, but the machine's outer rhythm is a video field.
 An NTSC machine completes about 59.94 fields per second with 262 scanlines per
-field. At the normal 894,886 Hz CPU rate, that gives roughly 57 CPU cycles per
-line. A speed poke doubles the CPU budget; it does not make the television scan
-twice as fast.
+field. At 894,886 Hz that works out to about 57 cycles per line.
+CoCoVM rounds down twice, once for the field and once for the line, so
+the stored budget is 56. At double speed the budget rises to 113 cycles.
+The television still scans at the same rate.
 
-`run_field` repeatedly calls the instruction-granular primitive until one call
-crosses the final scanline. At the start of each line, the core samples a cycle
+`run_field` calls `step_instruction` until a step finishes the last line.
+At the start of each line, the core samples a cycle
 budget. Instructions run until their accumulated cycles reach it. The final
 instruction can overshoot—the processor does not stop in the middle of an
 instruction—then the line trailer performs the synchronized work.
 
 ```rust,ignore
-/// Run one video field's worth of emulation (`DESIGN.md` §4). Scanline-driven:
-/// each line runs a CPU slice then pulses hsync/field-sync, which drive the CPU IRQ.
 pub fn run_field(&mut self) {
     while !self.step_instruction().field_complete {}
 }
 
-/// Execute exactly one instruction (or one burned HALT* cycle): peripheral
-/// ticks, interrupt servicing, and — when it crosses the line's cycle
-/// budget — the per-line trailer, run before the next line's first
-/// instruction.
 pub fn step_instruction(&mut self) -> StepEvent {
     let lines = self.config.video.lines_per_field();
     loop {
@@ -314,32 +301,25 @@ pub fn step_instruction(&mut self) -> StepEvent {
                 field_complete,
             };
         }
-        // Degenerate zero-budget line (never reached for real timing): run the trailer.
-        let field_complete = self.end_of_line();
-        self.line_cycles_spent = 0;
-        if field_complete {
-            return StepEvent {
-                kind: StepKind::HaltCycle,
-                field_complete: true,
-            };
-        }
+        // ...
     }
 }
 ```
-*Listing 3-3. A field is built from instruction steps and scanline boundaries (crates/coco-core/src/machine/run.rs, lines 9–61).*
+*Listing 3-3. A field is built from instruction steps and scanline boundaries (`crates/coco-core/src/machine/run.rs`, lines 12–14 and 20–60, excerpted).*
 
-The omitted code records whether the CPU retired an instruction or burned one
-cycle while a cartridge held HALT*, then returns a `StepEvent`. The same primitive
-powers debugger stepping without creating a second, less faithful execution
-path.
+Start at the `while` condition in Listing 3-3. The caller wants to know
+when a field ends. The debugger also wants to know what the CPU did. A
+single `StepEvent` answers both questions. Its `kind` records an instruction
+or a cycle spent waiting for a cartridge to release `HALT*`. Its
+`field_complete` flag tells `run_field` when to return. The omitted branch
+handles a line with a budget of zero.
 
 At the end of a line, the bus receives horizontal sync and any field-sync edge.
 The core paints that scanline, flushes its audio grid for the elapsed interval,
 ticks the GIME timer, and advances the line number. At the last line it finishes
-the field and wraps to line zero. Figure 3-3 shows that order. Chapter 8,
-*Keeping Time*, follows every clock and interrupt in detail.
+the field and wraps to line zero. Figure 3-3 shows that order. [Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md) follows every clock and interrupt in detail.
 
-![One video field built from scanlines and CPU slices](images/fig-03-03-field-loop.svg)
+![One video field is built from scanlines, CPU budgets, end-of-line work, rendering, and audio.](images/fig-03-03-field-loop.svg)
 *Figure 3-3. One video field is built from scanlines, CPU budgets, end-of-line work, rendering, and audio.*
 
 There are three related kinds of time here, and confusing them causes subtle
@@ -385,12 +365,12 @@ pub fn after_restore(&mut self) {
     self.bus.after_restore();
 }
 ```
-*Listing 3-4. Restore rebuilds state that was deliberately omitted (crates/coco-core/src/machine.rs, lines 225–234).*
+*Listing 3-4. Restore rebuilds state that was deliberately omitted (`crates/coco-core/src/machine.rs`, lines 225–234).*
 
 This distinction is more precise than “serialize every field.” A save state
 captures the information required to continue the emulated machine, plus media
-identities needed to reconnect external bytes. It does not preserve disposable
-rendering buffers or smuggle ROM images into the file. Chapter 22, *Save States*,
+identities needed to reconnect external bytes. On restore, CoCoVM rebuilds
+the rendering buffers and reconnects the ROMs. [Chapter 22, *Save States*](ch22-save-states.md)
 covers the snapshot envelope, validation, media reattachment, and compatibility
 contract.
 
@@ -399,7 +379,7 @@ contract.
 The repository map mirrors the runtime layers. Start at the workspace root when
 you are asking how pieces fit, then move inward:
 
-![Map of the CoCoVM repository](images/fig-03-04-repository-map.svg)
+![The repository separates runtime crates, integration tests, probes, performance evidence, and packaging.](images/fig-03-04-repository-map.svg)
 *Figure 3-4. The repository separates runtime crates, integration tests, probes, performance evidence, and packaging.*
 
 `crates/mc6809/src/lib.rs` defines the bus and processor surface; its other
@@ -444,9 +424,9 @@ cargo test --workspace
 cargo clippy --workspace --all-targets
 cargo fmt --all -- --check
 ```
+*Listing 3-5. Run the workspace checks (`README.md`, lines 288–290).*
 
-The test suite has two categories of external input. Synthetic tests construct
-their bytes in the test and run anywhere. Hardware-level boot and media tests
+Synthetic tests supply their own bytes. Hardware-level boot and media tests
 may need copyrighted ROMs or disk images, which are not stored in the repository.
 The `cocovm-test-assets` crate locates installed ROMs and fetches a separate test
 bundle for eligible disk assets. Many integration tests print a skip message and
@@ -454,39 +434,27 @@ return when their required assets are absent. The CoCo 3 boot smoke tests are an
 exception: they require `coco3.rom`. Setting `COCOVM_TEST_ASSETS_URL` to an empty
 value prevents an automatic bundle download.
 
-A passing workspace run therefore tells you which environment it ran in only if
-you also read its skip messages. This is not a reason to weaken the asset-backed
-tests: a synthetic ROM cannot prove that the real BASIC ROM reaches its prompt,
-and a fake disk cannot exercise the same controller path as a boot image. It is
-a reason to keep the fast synthetic layer broad and to make external prerequisites
-explicit.
+Read the skip messages before you interpret a passing run. A synthetic ROM
+can exercise a reset vector. To check whether the real BASIC ROM reaches
+its prompt, you need that ROM.
 
 The performance tree follows the same discipline. Core and native scenarios use
 named, reproducible workloads; results record host and build metadata; and the
 documentation states what each counter cannot establish. GPU timing and
 input-to-photon latency, for example, require native profiling rather than an
-inference from CPU-side texture counters. Chapter 26, *Performance*, returns to
+inference from CPU-side texture counters. [Chapter 26, *Performance*](ch26-performance.md) returns to
 those measurements.
 
 ## How This Book Reads the Code
 
-All listings in this book refer to CoCoVM commit `c0d4ca7`, dated December 25,
-2026, with workspace version 0.9.0 plus unreleased changes. A caption gives the
-path and 1-based line range at that revision. An ellipsis comment marks omitted
-code; the remaining lines are verbatim. The prose may describe a smaller idea
-than the surrounding function, so use the caption to read the complete context.
+Open `crates/coco-core/src/machine/run.rs` at commit `c0d4ca7`. Compare
+Listing 3-3 with lines 12–60 in your editor. Where you
+see `// ...`, read the surrounding function to see what the excerpt leaves
+out. Keeping one revision throughout the book lets you follow a call into
+another chapter and find the same code there.
 
-The pin matters because an emulator is a moving argument about hardware. A
-timing constant can be corrected, a device can gain a missing branch, or a
-module can be split without making an older explanation dishonest. Holding one
-revision steady lets the chapters agree with one another. Where a source comment
-labels behavior unverified or names a known gap, the text preserves that
-qualification.
-
-We now have the whole shape: processors talk through a mutable bus; the CPU sits
-beside an owned tree of devices; instructions accumulate into scanlines and
-fields; host pacing and audio consumption remain outside deterministic core time;
-and serializable state makes the machine stoppable and inspectable. The next
-three chapters move into the first box at the bottom of Figure 3-1: the MC6809E,
+Go back to the store at `$FF20`. You can now name the Rust type that
+executes it, the one that selects the PIA, and the one that advances the
+clock. The next three chapters move into the first box at the bottom of Figure 3-1: the MC6809E,
 its programmer's model, its implementation, and the evidence that lets the rest
 of the emulator trust it.

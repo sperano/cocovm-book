@@ -1,35 +1,23 @@
 # Trusting the CPU
 
-An emulator can reach the BASIC prompt with a broken CPU. The cold-start path
-uses only a fraction of the MC6809's instruction set, and much of it uses
-ordinary operands. A wrong overflow flag may wait for a signed comparison. A
-bad indexed postbyte may wait for a game. An interrupt can push the right bytes
-in the wrong order and fail only when `RTI` tries to restore them. Booting is
-evidence, but it is not a verdict.
+Watch the processor execute `EXG A,X`. A holds `$12`, X holds `$3456`,
+and the two registers are about to trade places. What belongs in the high
+byte of X? If the answer is wrong, how long will it take you to notice?
 
-Other processor projects can test each instruction against a large corpus of
-input and output states. The 6809 has no equivalent corpus in the source tree,
-so CoCoVM builds confidence from evidence that fails in different ways. Small
-tests pin down instruction families and cycle counts. The disassembler checks
-the core's idea of instruction boundaries against independently decoded ROM
-bytes. Whole-machine traces compare the state before every instruction with a
-reference emulator. A self-checking exerciser can add broad coverage without
-depending on a particular boot path.
-
-No one layer proves the core correct. Together they make an error local and
-explainable. This chapter shows how those layers fit, where the current evidence
-is strong, and where it remains a plan rather than a result. We end with the
-most useful CPU-debugging question: where is the first state that differs?
+A BASIC prompt gives you little help with that question. The ROM may
+never execute that particular exchange. You can write a test for it, but
+where will you get the expected value? We'll follow that question from
+a pair of instruction traces to a small Rust test you can run again
+whenever you change the core.
 
 ## Three Kinds of Evidence
 
-The missing artifact is a *per-instruction conformance suite*: a collection of
-machine-readable cases that supplies an initial processor state and memory,
-executes one instruction, and specifies the final registers, flags, memory
-accesses, and timing. The TomHarte SingleStepTests project supplies that style
-of evidence for several processor families, but CoCoVM's design notes record no
-such suite for the 6800-family 8-bit processors. The `mc6809` crate therefore
-does not import a neutral set of cases for every opcode and operand.
+A *per-instruction conformance suite* gives you an initial processor
+state and memory, one instruction to execute, and the results to expect.
+The cases can specify registers, flags, memory accesses, and timing.
+CoCoVM's `DESIGN.md` §5 names TomHarte/SingleStepTests as an example of
+this approach for other processor families. At the pinned revision the
+`mc6809` crate has no such imported suite.
 
 That absence changes the verification strategy. Hand-written unit tests are
 precise but share the implementer's interpretation of the specification. A ROM
@@ -96,7 +84,7 @@ fn offset5_positive() {
     assert_eq!(cycles, 5); // 4 + 1
 }
 ```
-*Listing 6-1. One indexed test checks the result, writeback, and timing (crates/mc6809/tests/indexed.rs, lines 31–41).*
+*Listing 6-1. One indexed test checks the result, writeback, and timing (`crates/mc6809/tests/indexed.rs`, lines 31–41).*
 
 Cycle assertions are not performance tests. They are functional tests for a
 clocked machine. A short branch costs three cycles whether it is taken or not.
@@ -168,7 +156,7 @@ for &(addr, mnemonic, operand, len) in expected {
     pc = pc.wrapping_add(insn.len as u16);
 }
 ```
-*Listing 6-2. Hand-decoded ROM addresses turn instruction length into an accumulated check (crates/mc6809/tests/disasm/rom_and_scan.rs, lines 50–78).*
+*Listing 6-2. Hand-decoded ROM addresses turn instruction length into an accumulated check (`crates/mc6809/tests/disasm/rom_and_scan.rs`, lines 50–78).*
 
 The accumulating `pc` is the important part. If the decoder reports three
 bytes for the two-byte `PSHS`, the next iteration fails at `$8C39`, even if the
@@ -176,22 +164,15 @@ mnemonic and operand looked plausible at `$8C37`. A second test performs the
 same walk over a short hand-assembled buffer whose instructions range from one
 to three bytes.
 
-The name “ROM walk” deserves a precise reading. At the pinned commit, this is
-not a sweep over every byte or every reachable instruction in `coco3.rom`. It
-checks the 16 hand-decoded instructions shown in Listing 6-2, plus the separate
-synthetic sequence. That is a useful cross-check for prefix and operand lengths,
-not exhaustive proof that execution and disassembly agree for every encoding.
-
-Nor is the disassembler fully independent of the project: it was written from
-the same instruction set knowledge as the executor. Its strength is structural
-independence. It has a different API, does not call `step`, and must account for
-every consumed byte explicitly. A shared mistaken interpretation can survive;
-an accidental length mismatch is much less likely to do so.
+Count the entries in `expected` in the source. Listing 6-2 omits the
+middle of the table. The test checks 16 instructions in address order.
+After the jump to `$C000` it keeps decoding at `$8C28`, where the processor
+would go if it fell through. So this test checks instruction boundaries.
+To see where execution actually goes, you need a trace.
 
 ## One Trace Language for Three Producers
 
-A trace makes the whole machine repeat its reasoning one instruction at a
-time. CoCoVM captures the CPU state immediately before an instruction:
+Read a trace one instruction at a time. CoCoVM captures the CPU state immediately before an instruction:
 PC, A, B, X, Y, U, S, DP, and CC. The standalone `trace` example, the debugger
 ring buffer, and debugger export all use the same `TraceEntry::format` method.
 That shared format removes a class of comparison bugs in which two CoCoVM tools
@@ -226,7 +207,7 @@ pub fn format(&self) -> String {
     )
 }
 ```
-*Listing 6-3. Every CoCoVM trace producer emits the same pre-instruction state (crates/coco-core/src/debug.rs, lines 136–150 and 168–175).*
+*Listing 6-3. Every CoCoVM trace producer emits the same pre-instruction state (`crates/coco-core/src/debug.rs`, lines 136–150 and 168–175).*
 
 Pre-instruction state makes causality one line indirect. If line *n* agrees and
 line *n + 1* differs in A, the instruction at line *n* produced the difference.
@@ -264,7 +245,7 @@ therefore report a cascade that is only a leading offset. `find_offset` tries
 the first four positions on each side and requires 200 consecutive matching
 PCs before accepting an alignment.
 
-```rust,ignore
+```python
 def find_offset(a, b, run=200, window=4):
     """Return (ai, bi) start indices giving a stable >=run PC match, or None."""
     for ai in range(window):
@@ -281,16 +262,16 @@ def find_offset(a, b, run=200, window=4):
                 return ai, bi
     return None
 ```
-*Listing 6-4. Stable PC runs align streams with different leading entries (tools/tracediff.py, lines 85–99).*
+*Listing 6-4. Stable PC runs align streams with different leading entries (`tools/tracediff.py`, lines 85–99).*
 
-This alignment assumes both streams agree early and differ by at most three
-leading rows. If the reset vectors differ, the ROM images differ, or the first
-CPU error appears inside the 200-row proving run, the tool exits instead of
-guessing. That refusal is useful. Before debugging an instruction, verify both
-emulators use the same ROM, reset vector, machine configuration, and interrupt
-window.
+The tool gives up if no pair of starting positions yields 200 matching
+PCs. A register error can pass this test. Our exchange at `$4000` changes X
+but leaves the next PC alone. If a branch uses the bad value during those
+first 200 rows, the two streams may part company before the tool can
+line them up. Check the reset vector, ROM, machine settings, and interrupt
+window before you decide which instruction to investigate.
 
-After alignment, the tool compares full state while PC agrees. It records the
+After alignment, the tool compares the recorded registers while PC agrees. It records the
 first register mismatch, then continues collecting mismatches until a PC
 desynchronization or the end of either stream. Every mismatch is attributed to
 the previous row's PC—the instruction that produced the new state—and grouped
@@ -302,7 +283,7 @@ under that address.
 Grouping is more than presentation. A wrong flag can survive for thousands of
 instructions, perturb many later comparisons, and finally change a branch.
 Interrupt delivery can add repeated PC discontinuities that obscure the
-original error. Grouping by producing PC collapses those symptoms into a small
+original error. Grouping by preceding PC collapses those symptoms into a small
 set of sites. The first site is normally the one to investigate; later sites
 may be consequences.
 
@@ -328,7 +309,7 @@ that zero-extends the 8-bit source has A=`$56` and X=`$0012`.
 
 The line at `$4002` is the first mismatch, but `$4002` did not cause it. The
 previous matching line, `$4000`, did. `tracediff.py` reports X as the differing
-field and identifies `$4000` as the producing PC. At that point the search is
+field and identifies `$4000` as the preceding PC. At that point the search is
 small: disassemble the two bytes at `$4000`, inspect the exchange rules, and
 write the smallest test that reproduces the initial registers and exact final
 state.
@@ -347,23 +328,18 @@ fn exg_a_x_sets_ff_high() {
     assert_eq!(cycles, 8);
 }
 ```
-*Listing 6-5. The minimized exchange case pins the state and timing a trace must produce (crates/mc6809/tests/stack.rs, lines 171–182).*
+*Listing 6-5. Check the results of the exchange and its cycle cost (`crates/mc6809/tests/stack.rs`, lines 171–182).*
 
-The current regression test in Listing 6-5 supplies the end of that workflow.
-It does not claim that this particular bug was discovered by the trace tool;
-it demonstrates how a full-state divergence becomes a permanent, focused
-test. The distinction matters. A debugging method is credible when its causal
-steps are reproducible, not when its origin story is made tidier than the
-evidence permits.
+Listing 6-5 gives you a test you can run even without either trace.
+The zero-extension bug in our example is hypothetical. Try predicting the
+failure message if X comes back as `$0012`. Which assertion fires first?
 
-Suppose the two streams instead agree on every register at `$4002` but report
-different PCs. First inspect the instruction at `$4000` for a branch, jump,
-return, or interrupt boundary. If neither executed control flow, the streams
-may no longer describe the same external event. Disable interrupts and repeat.
-If raw CPU stepping agrees, the core instruction is probably sound and the
-next experiment belongs in interrupt scheduling, vectoring, or device timing.
-This “CPU without IRQs” split is one of the project's recorded debugging
-techniques.
+Now suppose both streams agree on A and X after the exchange, but one
+processor arrives at an interrupt handler while the other continues at
+`$4002`. You already know the instruction at `$4000` was an exchange.
+Check when the machine asserted the interrupt line. Repeat the run with
+raw CPU stepping. If the two streams now agree, look next at interrupt
+scheduling, vector reads, or device timing.
 
 ## Exercisers: Broad, but Not Omniscient
 
@@ -396,18 +372,13 @@ case that tells the next maintainer exactly what changed.
 
 ## What We Can Trust
 
-Trust in a CPU core is accumulated, not declared. CoCoVM has detailed family
-tests that check results, flags, writeback, stack layout, and cycle counts. It
-cross-checks a hand-decoded stretch of the real ROM through an independent
-disassembler path. It can emit one pre-instruction state format from headless
-execution or the debugger, align that stream with MAME, find the first complete
-state difference, and group the fallout by the instruction that produced it.
-
-The remaining gaps are equally concrete. There is no imported case for every
-instruction state. The ROM length check is a short known sequence rather than
-a complete walk. The XRoar path is not scripted. The named self-checking
-exerciser is not integrated. Those are reasons to qualify the evidence, not to
-discard it.
+You can run the exchange test today. You can also compare the register
+trace from a headless boot with MAME and check the disassembler against
+the known stretch of ROM. Each answers a different question. The test
+checks values and cycles. The traces can catch a disagreement in the
+middle of a boot. The ROM walk tells you whether the disassembler can
+keep its place. For XRoar you'll need to arrange the trace format yourself,
+and the self-checking exerciser remains a proposal.
 
 When a screen eventually goes wrong, begin before the screen. Reproduce it
 headlessly, remove interrupts to separate the CPU from scheduling, and compare

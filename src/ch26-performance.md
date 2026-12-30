@@ -13,7 +13,7 @@ throughput. The second observes the host costs that a person actually encounters
 window updates, audio continuity, allocations, process resources, and operations
 such as scrolling or saving a snapshot.
 
-This chapter develops a measurement discipline around those two views. You will
+Start by timing the same workload both ways. You can
 see how CoCoVM makes workloads repeatable, counts allocation traffic without
 allocating in the counter, and compares matched revisions without turning one
 computer's timing into a universal promise. The resulting measurements identify
@@ -21,7 +21,7 @@ changes that mattered: reusable audio and display buffers, presentation and
 preview caches, absolute deadlines, bounded resources, and a small bus fast path.
 They also identify attractive changes that the evidence did not support.
 
-## The Deadline Is the Product
+## Keeping Up with the Beam
 
 An NTSC CoCo produces about 60 fields each second. A foreground VM must service
 that cadence with enough margin for the host scheduler, the UI, audio callbacks,
@@ -36,7 +36,7 @@ an audible gap after a long UI stall. Conversely, a background VM can run fields
 on time while presenting its framebuffer less often. Field execution,
 presentation, and audio service are related schedules, not one frame counter.
 
-[Chapter 20](ch20-the-frontend.md) described how absolute host deadlines keep
+[Chapter 20, *The Frontend: Windows, Frames, and Real Time*](ch20-the-frontend.md) described how absolute host deadlines keep
 those schedules aligned. The performance target behind that design has three
 parts:
 
@@ -88,7 +88,7 @@ NATIVE_SCENARIOS = ("manager-idle", "basic-idle", "graphics", "paused", "suspend
                     "printer", "snapshot", "lifecycle", "control-load")
 CORE_SCENARIOS = ("basic-idle", "graphics", "dac", "cartridge")
 ```
-*Listing 26-1. The runner fixes its default windows and separates native from core scenarios (scripts/perf/baseline.py, lines 20–35).*
+*Listing 26-1. The runner fixes its default windows and separates native from core scenarios (`scripts/perf/baseline.py`, lines 20–35).*
 
 Warmup removes startup, ROM boot, and initial capacity growth from a steady-state
 claim. A fresh process prevents one repeat's caches, threads, or global state from
@@ -105,7 +105,7 @@ TV processing, 500 saved previews, a 2,000-page printer roll, snapshot cycles,
 lifecycle transitions, and concurrent local control clients. The fixture hashes
 and machine configuration travel with each result.
 
-That last detail is part of honesty, not bookkeeping. An earlier DAC guard wrote
+Why include the fixture hashes? An earlier DAC guard wrote
 the PIA while its data-direction register was selected and encoded a branch to
 the wrong address. It was repeatable, fast, and did not exercise the intended
 audio path. CoCoVM corrected the fixture and stopped comparing the corrected run
@@ -189,7 +189,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
     }
 }
 ```
-*Listing 26-2. The core counter delegates allocation unchanged and records only successful requests (crates/coco-core/examples/perf/allocations.rs, lines 5–37).*
+*Listing 26-2. The core counter delegates allocation unchanged and records only successful requests (`crates/coco-core/examples/perf/allocations.rs`, lines 5–37).*
 
 The harness resets its atomics after warmup, enables counting for the measurement
 window, then disables counting before JSON serialization. It counts successful
@@ -235,7 +235,7 @@ mod disabled {
 #[cfg(not(feature = "perf"))]
 pub(crate) use disabled::*;
 ```
-*Listing 26-3. Without the `perf` feature, the measurement interface compiles to empty operations (crates/coco-egui/src/perf.rs, lines 23–49).*
+*Listing 26-3. Without the `perf` feature, the measurement interface compiles to empty operations (`crates/coco-egui/src/perf.rs`, lines 23–49).*
 
 With the feature enabled, recording still remains off until a scenario starts.
 The harness measured that distinction rather than assuming it was free. Disabling
@@ -244,7 +244,7 @@ Native BASIC CPU ranges with and without recording overlapped, so those captures
 did not resolve a native cost. Instrumentation overhead is another measurement,
 not a footnote to wish away.
 
-## What Moved the Needle
+## Where the Time Went
 
 The initial baseline separated costs that had previously been blended together.
 Headless BASIC and graphics already requested zero Rust heap bytes in steady state,
@@ -335,7 +335,7 @@ overlapped; those workloads do not establish an improvement. One small arithmeti
 change can matter in a hot bus path, but only the workloads whose evidence clears
 the noise earn the claim.
 
-## What Did Not Move It
+## Changes the Measurements Could Not Justify
 
 Profiles also suggested masking inside the renderer. The experiment changed the
 graphics median by 0.53%, inside overlapping ranges. It would have narrowed a
@@ -370,7 +370,7 @@ false end-to-end claim.
 ## A Repeatable Optimization Loop
 
 CoCoVM's performance work follows the same evidence discipline as hardware
-verification in [Chapter 25](ch25-verifying-against-reality.md):
+verification in [Chapter 25, *Verifying Against Reality*](ch25-verifying-against-reality.md):
 
 1. choose an observable workload and validate that it exercises the intended
    path;
@@ -383,15 +383,12 @@ verification in [Chapter 25](ch25-verifying-against-reality.md):
    checks; and
 6. state only the improvement that the ranges and instruments support.
 
-This loop explains why the final story contains several kinds of success. Audio
-and TV paths become allocation-free after warmup. Presentation and preview caches
-trade bounded retained memory for far less repeated work. Deadline scheduling
-keeps guest fields moving while reducing host callbacks. A measured bus operation
-becomes cheaper. Renderer masking and a speculative snapshot thread do not ship.
+Suppose you want to cache a scanline. How much of the time in the renderer
+would the cache save? Would the same pixels reach the display if the program
+changed a palette register halfway down the picture? You need both a profile
+that locates the cost and a workload that could catch an incorrect picture.
+GPU time and input-to-photon latency still need separate measurements.
 
-The emulator still does not know its GPU time or input-to-photon latency, and its
-remaining profiles show substantial renderer work that needs hardware-safe
-attribution before a scanline cache is justified. Those are not blemishes to hide.
-They are the next well-formed questions. Chapter 27 turns from runtime evidence to
-the build and release pipeline that packages the same measured code for three host
-platforms.
+[Chapter 27, *Building, Packaging, and Releasing*](ch27-building-packaging-and-releasing.md) shows
+how Cargo features change the contents of a binary.
+If both binaries say `0.9.0`, how do you tell which one contains the counters?

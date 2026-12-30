@@ -4,7 +4,7 @@ Draw alternating black and white columns in `PMODE 4`, send the CoCo's output th
 
 That transformation crosses three boundaries. The machine turns digital samples into a composite signal. A display interprets the signal and lends it some of its own character. The desktop application then presents a rectangular texture on a modern square-pixel screen. CoCoVM models the observable result at each boundary rather than synthesizing and sampling a complete analog waveform.
 
-By the end of this chapter, you can explain why a two-color RG6 pattern produces artifact color, follow CoCoVM's six-pixel decoder, and distinguish the CoCo 1/2 phase lottery from the CoCo 3's BPI control. You can also trace a rendered field through monitor or television processing, aspect correction, overscan, and the cache that prevents an unchanged picture from becoming another texture upload.
+You can follow a pair of those dots through the decoder, change the phase, then watch the host turn one field into a 4:3 television picture. Even if you pause the CoCo, the noise on that television can keep moving.
 
 ## One Wire, Two Kinds of Information
 
@@ -17,7 +17,7 @@ The receiver needs a phase reference for every line. Shortly before active pictu
 
 This arrangement preserves compatibility. A monochrome set averages away the fast chroma variation and keeps the brightness. A color set separates the lower-frequency luma from the subcarrier neighborhood, then reconstructs color with the burst as its clock. The separation is imperfect, especially for a sharply changing computer picture. A repeating brightness pattern near the subcarrier frequency can enter the chroma path and be interpreted as color. That mistake is *artifact color*.
 
-RG6 is particularly good at provoking it. As [Chapter 10, *The MC6847 VDG*](ch10-the-mc6847-vdg.md) established, RG6 is a 256 by 192, one-bit mode. Its dot clock is about twice the NTSC color-subcarrier frequency. Alternating dark and light dots therefore repeat once per subcarrier cycle. Starting the pattern with a zero or a one shifts it by half a cycle, which the receiver reads as a complementary hue. Runs and edges create intermediate mixtures because a television filters a neighborhood, not one isolated dot.
+RG6 is particularly good at provoking it. As [Chapter 10, *The MC6847 VDG: Text, Semigraphics, and PMODE*](ch10-the-mc6847-vdg.md) established, RG6 is a 256 by 192, one-bit mode. Its dot clock is about twice the NTSC color-subcarrier frequency. Alternating dark and light dots therefore repeat once per subcarrier cycle. Starting the pattern with a zero or a one shifts it by half a cycle, which the receiver reads as a complementary hue. Runs and edges create intermediate mixtures because a television filters a neighborhood, not one isolated dot.
 
 ![Alternating one-bit RG6 pixels form a subcarrier-frequency pattern whose phase determines complementary artifact colors.](images/fig-12-02-artifact-pixel-pairs.svg)
 *Figure 12-2. Alternating one-bit RG6 pixels form a subcarrier-frequency pattern whose phase determines complementary artifact colors.*
@@ -41,7 +41,7 @@ for pair_x in (0..RG6_PIXELS_PER_LINE).step_by(PIXELS_PER_PAIR) {
     }
 }
 ```
-*Listing 12-1. Each RG6 pair uses a six-pixel key to select two corrected colors (crates/coco-core/src/video/artifact.rs, lines 102–110).*
+*Listing 12-1. Each RG6 pair uses a six-pixel key to select two corrected colors (`crates/coco-core/src/video/artifact.rs`, lines 102–110).*
 
 The table distinguishes more than perfect stripes. Solid zeros and solid ones stay at the two base colors. An isolated transition receives a different pair of blended colors from a long alternating run. The decoder also accepts two pixels beyond each end of the active line. The renderer derives those *halo* pixels from the border, matching the reference algorithm's ability to see the already-painted surroundings.
 
@@ -60,7 +60,7 @@ fn neighborhood_key(
     key
 }
 ```
-*Listing 12-2. The lookup key includes two pixels on either side of the output pair (crates/coco-core/src/video/artifact.rs, lines 138–150).*
+*Listing 12-2. The lookup key includes two pixels on either side of the output pair (`crates/coco-core/src/video/artifact.rs`, lines 138–150).*
 
 The sixteen colors are not a universal NTSC palette. Slots 0 and 15 are the two resolved RG6 base colors. The fourteen interior slots blend those bases with per-channel factors from MAME's MC6847 artifacter. When CSS changes the high base color from green to buff, the blends change with it. `NOTICE.md` identifies the MAME source, copyright, and BSD-3-Clause license for both the factors and the correction table.
 
@@ -76,13 +76,15 @@ impl RG6ArtifactPhase {
     }
 }
 ```
-*Listing 12-3. Standard phase exchanges each adjacent pair of blend factors; reverse phase leaves their order intact (crates/coco-core/src/video/artifact.rs, lines 114–121).*
+*Listing 12-3. Standard phase exchanges each adjacent pair of blend factors; reverse phase leaves their order intact (`crates/coco-core/src/video/artifact.rs`, lines 114–121).*
 
-This is a result-oriented model. It preserves solid fields, colored edges, the complementary hues of alternating columns, and the phase swap. It does not claim to be an analog circuit simulation. That distinction matters when adjusting it: a prettier blur is not evidence that a different correction entry is more faithful.
+You can test the decoder by swapping the phase on a picture with both stripes and solid patches. The stripes should trade colors and the solid patches should stay put.
 
 The decoder is gated by the machine around it. On a CoCo 1 or CoCo 2, CoCoVM enables artifacting only for NTSC RG6 with CSS set. The source notes the electrical reason: the external MC1372 burst circuit requires both the RG6 GM0 line and CSS high. With CSS clear, the fixed black-and-green output remains. On a CoCo 3, compatibility-mode RG6 artifacts only on the NTSC composite path. An RGB monitor continues to show the original one-bit columns.
 
-TODO(screenshot): Capture the same RG6 artifact test picture in CoCoVM on an RGB monitor, a composite monitor, and a color TV, using the same phase and labeling each view; crop the three emulated displays and place them side by side as Figure 12-4.
+TODO(screenshot): Capture the same RG6 artifact test picture in CoCoVM on an RGB monitor, a composite monitor, and a color TV, using the same phase and labeling each view; crop the three emulated displays and place them side by side as Figure 12-3.
+
+*Figure 12-3. The same RG6 pattern on an RGB monitor, a composite monitor, and a color TV.*
 
 ## The Phase Lottery
 
@@ -122,13 +124,15 @@ impl ArtifactPhaseState {
     // ...
 }
 ```
-*Listing 12-4. Reset advances the CoCo 1/2 artifact-phase sequence, and serialization carries both the result and its future sequence (crates/coco-core/src/machine/artifact_phase.rs, lines 17–54, excerpted).*
+*Listing 12-4. Reset advances the CoCo 1/2 artifact-phase sequence, and serialization carries both the result and its future sequence (`crates/coco-core/src/machine/artifact_phase.rs`, lines 17–54, excerpted).*
 
 Serializing both fields is important. A snapshot must restore the visible colors now, and the next reset after restoration must make the same choice it would have made without the interruption. Saving only `selected` would make the current picture correct while allowing the future sequence to diverge. The test suite serializes a seeded machine, restores it, and compares both the immediate phase and a series of later reset choices.
 
-The CoCo 3 replaces this accident with a bit. In compatible RG6 mode, VMODE's BPI bit selects standard or reverse burst phase on the composite path. BPI is live per scanline in CoCoVM, so changing it while the beam moves can change artifact interpretation below that line. It does nothing to RGB output. This is the same signal-path boundary [Chapter 11, *The GIME*](ch11-the-gime.md) met when it introduced VMODE.
+The CoCo 3 replaces this accident with a bit. In compatible RG6 mode, VMODE's BPI bit selects standard or reverse burst phase on the composite path. BPI is live per scanline in CoCoVM, so changing it while the beam moves can change artifact interpretation below that line. It does nothing to RGB output. This is the same signal-path boundary [Chapter 11, *The GIME: CoCo 3 Graphics*](ch11-the-gime.md) met when it introduced VMODE.
 
-TODO(screenshot): Capture one RG6 artifact test picture in both phases side by side as Figure 12-5. Label whether the phase comes from CoCo 1/2 reset selection or the CoCo 3 BPI bit, and keep every other display setting identical.
+TODO(screenshot): Capture one RG6 artifact test picture in both phases side by side as Figure 12-4. Label whether the phase comes from CoCo 1/2 reset selection or the CoCo 3 BPI bit, and keep every other display setting identical.
+
+*Figure 12-4. Changing the phase swaps the two artifact colors.*
 
 ## Sixty-Four Composite Colors
 
@@ -136,7 +140,7 @@ Artifact decoding solves one specific problem: the MC6847-compatible RG6 bit pat
 
 CoCoVM therefore carries two 64-entry composite tables, one for BPI clear and one for BPI set. The tables are verbatim from MAME's `get_composite_color`; comments there describe them as measured from hardware. There is no formula in CoCoVM that turns `RGBrgb` bits into the composite result. `NOTICE.md` records the palette's MAME provenance separately from the MC6847 artifact decoder.
 
-BPI chooses between the tables. MOCH then makes composite output monochrome. In the pinned implementation, MOCH averages the selected table entry's red, green, and blue bytes. RGB output ignores both BPI and MOCH. Tests anchor all four behaviors: known grey entries, a hue that changes under BPI, a MOCH result, and an RGB value unchanged when both bits are set.
+BPI chooses between the tables. MOCH then makes composite output monochrome. In the pinned implementation, MOCH averages the selected table entry's red, green, and blue bytes. RGB output ignores both BPI and MOCH. Tests anchor all four behaviors: known gray entries, a hue that changes under BPI, a MOCH result, and an RGB value unchanged when both bits are set.
 
 The two mechanisms should not be blended into one story. The RG6 decoder examines neighboring one-bit pixels and derives a sixteen-slot palette from two base colors. The GIME native composite path indexes a measured 64-entry table with one six-bit value. Both depend on phase, but they begin with different data and use different evidence.
 
@@ -178,12 +182,12 @@ const ALL: [Display; 4] = [
     Display::TV(TV::BW),
 ];
 ```
-*Listing 12-5. `Display` separates the machine's signal path from the device that presents it (crates/coco-egui/src/display.rs, lines 24–53).*
+*Listing 12-5. `Display` separates the machine's signal path from the device that presents it (`crates/coco-egui/src/display.rs`, lines 24–53).*
 
 The nesting rules out nonsensical combinations. `TV` cannot contain `MonitorType::RGB`; a television always follows the composite path. A CoCo 3 offers all four choices. A CoCo 1 or CoCo 2 offers a composite monitor, a color television, or a black-and-white television, but not RGB. The composite-monitor option for those machines assumes the common modification that taps video ahead of the RF modulator; the UI says so.
 
-![The display type permits four CoCo 3 paths and three CoCo 1/2 paths while routing every television through composite.](images/fig-12-03-display-paths.svg)
-*Figure 12-3. The display type permits four CoCo 3 paths and three CoCo 1/2 paths while routing every television through composite.*
+![The display type permits four CoCo 3 paths and three CoCo 1/2 paths while routing every television through composite.](images/fig-12-05-display-paths.svg)
+*Figure 12-5. The display type permits four CoCo 3 paths and three CoCo 1/2 paths while routing every television through composite.*
 
 `Display` is a UI preference, not emulated GIME state. For a CoCo 3 it maps a television to the core's composite monitor setting, because that determines how six-bit palette values resolve. For a CoCo 1/2 the core needs no GIME monitor selection. The frontend retains the actual display choice so it can apply television processing after the core renders.
 
@@ -221,7 +225,7 @@ let (pixels, height) = if settings.scanline_pct == 0 {
     (self.output.as_slice(), height * SCANLINE_ROWS)
 };
 ```
-*Listing 12-6. Only televisions take the luma, blur, noise, and scanline path (crates/coco-egui/src/display.rs, lines 329–354).*
+*Listing 12-6. Only televisions take the luma, blur, noise, and scanline path (`crates/coco-egui/src/display.rs`, lines 329–354).*
 
 For a black-and-white set, `collapse_to_luma` does more than average three bytes. It uses Rec. 601 weights: red contributes 0.299, green 0.587, and blue 0.114. The code first converts gamma-encoded channel values to approximate linear light, applies those weights, then encodes the result again. Lookup tables keep exponentiation out of the per-pixel path. This makes a saturated green appropriately brighter than saturated blue instead of treating them as equal.
 
@@ -280,7 +284,7 @@ pub(super) fn prepare(
     ))
 }
 ```
-*Listing 12-7. An equal key and equal source bytes skip conversion and texture upload (crates/coco-egui/src/app/presentation.rs, lines 56–82).*
+*Listing 12-7. An equal key and equal source bytes skip conversion and texture upload (`crates/coco-egui/src/app/presentation.rs`, lines 56–82).*
 
 The key intentionally omits window geometry and overscan. Geometry changes only where egui draws the existing texture. Overscan changes only its UV rectangle. Neither changes the stored image. Monitor presentations also normalize television-only settings to zero, so moving a TV noise slider cannot invalidate a monitor texture.
 
@@ -292,13 +296,13 @@ The optimization has a lifecycle escape hatch. If the GPU texture disappears, th
 
 The artifact tests begin with exact colors. `video/artifact_test.rs` compares all sixteen CSS-clear colors with the fixed MAME-derived values. Alternating `$55` and `$AA` scanlines produce complementary colors; reverse phase exchanges them. All-zero and all-one rows remain at their base colors. Separate checks cover halo pixels and doubled output.
 
-Machine tests exercise the gates around that decoder. A CoCo 1/2 seeded reset sequence reaches both phases. A snapshot round trip preserves the selected phase and later sequence. Render tests verify that CSS-clear CoCo 1/2 RG6 stays in its fixed palette, CSS-set RG6 artifacts, and the CoCo 3's BPI bit swaps compatible-mode artifact colors only on the composite path.
+Machine tests exercise the gates around that decoder. A seeded reset sequence on a CoCo 1 or CoCo 2 reaches both phases. A snapshot round trip preserves the selected phase and later sequence. Render tests verify that CSS-clear CoCo 1/2 RG6 stays in its fixed palette, CSS-set RG6 artifacts, and the CoCo 3's BPI bit swaps compatible-mode artifact colors only on the composite path.
 
-`crates/coco-core/tests/composite.rs` anchors the GIME table independently. It checks measured grey entries, a hue under both BPI tables, MOCH's exact grey, and RGB's immunity to both bits. It also renders text through the composite path and probes the resulting pixel, proving that the table is used by scanout rather than existing as an isolated utility.
+`crates/coco-core/tests/composite.rs` anchors the GIME table independently. It checks measured gray entries, a hue under both BPI tables, MOCH's exact gray, and RGB's immunity to both bits. It also renders text through the composite path and probes the resulting pixel, proving that the table is used by scanout rather than existing as an isolated utility.
 
 Frontend tests then cover the display. They assert exact luma values, horizontal-only blur, noise bounds and repeatability, bright/dim row pairs, monitor identity, black-and-white output, filtering choice, and UV crop. Presentation tests prove that an equal framebuffer in a different allocation remains a cache hit, one changed byte produces one new image, noise changes only at interval boundaries, and overscan does not rebuild pixels. Integration tests observe actual egui texture deltas, including the required rebuild after a texture is dropped.
 
-The remaining boundary is deliberate. These tests verify CoCoVM's MAME-derived decoder and measured palette tables, not a continuous NTSC circuit model. The screenshots left in this chapter compare the visible paths, but they cannot establish voltage timing or analog fidelity. They show what this implementation promises: stable phase behavior, reproducible decoding, explicit display choices, and presentation work only when its inputs require it.
+You can make the comparison in Figures 12-4 and 12-5 yourself. Hold the phase steady and switch from RGB to composite on a CoCo 3. Then leave the display on composite and change BPI. The first change turns stripes into colors. The second exchanges the colors without changing a bit of the bitmap.
 
 The striped bitmap from the opening now has a complete route. RG6 supplies alternating one-bit samples. The composite path reads a six-pixel neighborhood and chooses blended colors in one of two phases. The selected display may preserve those pixels, collapse them to luma, blur them, add noise, expand scanlines, and crop their edges. The frontend stretches the canonical raster to 4:3 and uploads a new texture only when pixels or pixel-producing settings change.
 

@@ -2,13 +2,13 @@
 
 A Color Computer can sit in a two-byte branch forever and still keep time. The cursor blinks, the keyboard wakes it, and the display begins another field. The processor is not watching a host clock while it waits. Signals outside the MC6809E mark horizontal lines and vertical fields, the PIAs turn selected edges into interrupt requests, and the processor leaves its loop to do the work.
 
-That quiet prompt exposes the central timing problem in an emulator. Running the right instructions is not enough. They must run in the right relationship to a beam, a timer, cartridges, and one another. A speed poke changes how much processor work fits beside one scanline, but it does not accelerate the television. A debugger may stop after any instruction, yet resume into exactly the same line. A disk controller may hold HALT* low, then depend on one final instruction running before its completion interrupt is accepted.
+That quiet prompt exposes the central timing problem in an emulator. Running the right instructions is not enough. They must run in the right relationship to a beam, a timer, cartridges, and one another. A speed poke changes how much processor work fits beside one scanline, but it does not accelerate the television. A debugger may stop after any instruction, yet resume into exactly the same line. A disk controller may hold `HALT*` low, then depend on one final instruction running before its completion interrupt is accepted.
 
 CoCoVM makes the scanline its unit of coordination. CPU instructions consume a budget for the current line. Crossing that budget causes a fixed trailer: sync signals, video, audio, timer work, and finally the move to the next line. The scheduler keeps enough state to stop and resume between any two instructions. By following it, you can account for every clock in a field and see how a device edge becomes IRQ or FIRQ at the processor.
 
 ## One Crystal, Several Clocks
 
-The NTSC machine begins with a 28.636363 MHz master crystal. Dividing by eight produces the 3.579545 MHz color subcarrier-class clock used by video and by the GIME timer's fast source. Dividing by 32 produces the normal CPU clock, represented in CoCoVM as 894,886 Hz. The high-speed setting changes the CPU division to 16, about 1.79 MHz, while the video-derived clocks keep their rate.
+The NTSC machine begins with a 28.636363 MHz master crystal. Dividing by eight produces the 3.579545 MHz color clock used by video and by the GIME timer's fast source. Dividing by 32 produces the normal CPU clock, represented in CoCoVM as 894,886 Hz. The high-speed setting changes the CPU division to 16, about 1.79 MHz, while the video-derived clocks keep their rate.
 
 ![The master crystal is divided into fixed video and timer clocks and a selectable CPU clock.](images/fig-08-01-clock-tree.svg)
 *Figure 8-1. The master crystal is divided into fixed video and timer clocks and a selectable CPU clock.*
@@ -31,7 +31,7 @@ pub(crate) const FAST_CPU_HZ: f64 = CPU_HZ * 2.0;
 /// ~63.5 µs horizontal sync: one tick per scanline.
 const FAST_TIMER_TICKS_PER_CPU_CYCLE: u32 = 4;
 ```
-*Listing 8-1. CoCoVM derives CPU and GIME timer rates from fixed clocks (crates/coco-core/src/machine.rs, lines 34–49).*
+*Listing 8-1. CoCoVM derives CPU and GIME timer rates from fixed clocks (`crates/coco-core/src/machine.rs`, lines 34–49).*
 
 The clock tree is an electrical relationship. The run loop is a coarser model with nominal field rates, whole-cycle budgets, and instruction-boundary overshoot. It preserves the important rates and ordering without claiming sub-cycle placement for every transition.
 
@@ -54,7 +54,11 @@ why the model is called scanline-stepped rather than cycle-exact video.
 
 `VideoStandard` describes the physical standard selected when the machine is constructed. NTSC has 262 lines at a nominal 59.94 fields per second. PAL has 312 lines at 50 fields per second. Their horizontal cadences are about 15.7 kHz and 15.6 kHz. The GIME's 50/60 Hz mode bit is a video mode within that standard; it does not replace the machine's crystal.
 
-The run loop computes cycles in a field by dividing the selected CPU rate by the field rate, truncating to a whole number, then divides by the line count. At normal NTSC speed the two integer divisions produce 56 cycles per line. The hardware-scale summary is “about 57,” but 56 is the actual budget in this pinned implementation. The final instruction may overshoot it. Double speed produces 113 cycles; PAL normal speed produces 57.
+Divide the CPU rate by the field rate and discard the fraction. Divide
+that whole number by the line count and discard the fraction again. On
+an NTSC CoCo at normal speed you get 56 cycles per line. The estimate of
+57 in the clock calculation above tells you how much time a line takes.
+The integer 56 tells you when the emulator checks for the end of one.
 
 | Standard and CPU rate | Field calculation | Stored line budget |
 | --- | ---: | ---: |
@@ -78,13 +82,13 @@ Field sync is located by line number. On NTSC CoCo 1 and 2 machines the modeled 
 ![An NTSC field has 262 modeled lines, with different field-sync falling edges for the CoCo 1/2 and CoCo 3.](images/fig-08-02-ntsc-field.svg)
 *Figure 8-2. An NTSC field has 262 modeled lines, with different field-sync falling edges for the CoCo 1/2 and CoCo 3.*
 
-The framebuffer is 240 rows high, while a field contains 262 timing lines. Those are different coordinates. The default active body occupies canvas rows 25 through 216; sync and blanking still consume field time. Later video chapters refine how timing lines paint canvas rows. The scheduler needs only the current field line and the signal edges.
+The framebuffer is 240 rows high, while a field contains 262 timing lines. Those are different coordinates. The default active body occupies canvas rows 25 through 216; sync and blanking still consume field time. [Chapter 11, *The GIME: CoCo 3 Graphics*](ch11-the-gime.md) shows how those lines map to rows. The scheduler needs only the current field line and the signal edges.
 
 ## A Scheduler You Can Put Down
 
 [Chapter 3, *The Shape of an Emulator*](ch03-the-shape-of-an-emulator.md) introduced `run_field`. Its implementation loops around `step_instruction` until one call reports field completion. A desktop frame, headless test, MCP command, and debugger therefore advance the same peripheral and interrupt machinery.
 
-One call retires one instruction or burns one HALT* cycle. `StepEvent` reports which happened and whether the call also crossed a field boundary. Those answers are independent: an instruction can finish the last line, so a debugger needs both its trace event and its “one field” stop condition.
+One call retires one instruction or burns one `HALT*` cycle. `StepEvent` reports which happened and whether the call also crossed a field boundary. Those answers are independent: an instruction can finish the last line, so a debugger needs both its trace event and its “one field” stop condition.
 
 ![Persistent counters let one instruction step cross a scanline or field boundary without a second execution path.](images/fig-08-03-run-loop.svg)
 *Figure 8-3. Persistent counters let one instruction step cross a scanline or field boundary without a second execution path.*
@@ -146,9 +150,9 @@ pub(super) fn end_of_line(&mut self) -> bool {
     }
     // ...
 ```
-*Listing 8-2. The line trailer applies sync, rendering, audio, and timer work in a fixed order (crates/coco-core/src/machine/run.rs, lines 99–128, excerpted).*
+*Listing 8-2. The line trailer applies sync, rendering, audio, and timer work in a fixed order (`crates/coco-core/src/machine/run.rs`, lines 99–128, excerpted).*
 
-Audio buffering caps itself when a headless run never drains samples. The GIME timer runs only on the CoCo 3, using one tick for the line source or ticks derived from the saved line budget for the fast source. Chapter 13, *Making Noise*, follows the audio grid.
+Audio buffering caps itself when a headless run never drains samples. The GIME timer runs only on the CoCo 3, using one tick for the line source or ticks derived from the saved line budget for the fast source. [Chapter 13, *Making Noise: The DAC, the Beeper, and the Audio Pipeline*](ch13-making-noise.md) follows the audio grid.
 
 Per-line rendering gives writes a visible boundary. A border or palette write after line 99 can change line 100 onward while completed rows remain. Field-latched state, such as the GIME video base, waits for the next field. `tests/scanline_split.rs` covers both rules and drives a border split from emulated ROM through a timer FIRQ.
 
@@ -198,9 +202,9 @@ pub fn firq_asserted(&self) -> bool {
     self.init0 & init0::FEN != 0 && self.firq_pending != 0
 }
 ```
-*Listing 8-3. Enables decide what latches, while INIT0 gates pending sets onto CPU lines (crates/coco-core/src/gime.rs, lines 308–348, excerpted).*
+*Listing 8-3. Enables decide what latches, while INIT0 gates pending sets onto CPU lines (`crates/coco-core/src/gime.rs`, lines 308–348, excerpted).*
 
-Keyboard and cartridge inputs are sampled and edge-detected. At hsync, CoCoVM samples the keyboard rows; a newly low row raises EI1, while a held key does not raise a new edge every line. Joystick fire buttons share those inputs. Ordinary CART* changes are polled per instruction so latency is not quantized to scanlines.
+Keyboard and cartridge inputs are sampled and edge-detected. At hsync, CoCoVM samples the keyboard rows; a newly low row raises EI1, while a held key does not raise a new edge every line. Joystick fire buttons share those inputs. Ordinary `CART*` changes are polled per instruction so latency is not quantized to scanlines.
 
 The horizontal pulse itself is compressed. Source comments describe a
 hardware pulse lasting 16 of 228 pixel clocks. CoCoVM has no sub-scanline
@@ -258,17 +262,17 @@ pub fn tick_timer(&mut self, ticks: u32) {
     self.timer_count -= remaining as u16;
 }
 ```
-*Listing 8-4. Timer underflow raises TMR, toggles blink, and reloads for every elapsed period (crates/coco-core/src/gime.rs, lines 363–393, excerpted).*
+*Listing 8-4. Timer underflow raises TMR, toggles blink, and reloads for every elapsed period (`crates/coco-core/src/gime.rs`, lines 363–393, excerpted).*
 
 The real ROM supplies an integration check. Cold start writes `$FF` to both timer bytes with TINS clear, producing `$FFF`. With the offset, the period is 4,097 scanlines, about sixteen NTSC fields. A test runs 120 fields at the prompt and sees blink toggle repeatedly. Unit tests separately cover byte restart, reload offset, zero inhibition, exact underflow, multiple periods, and clear-on-read status.
 
-Programming order is observable because either timer-byte write restarts the
-count. To load `$123`, software may write `$01` to `$FF94` and then
-`$23` to `$FF95`; the first write briefly restarts using the old low byte,
-and the second restarts with the complete value. No CPU instruction can observe
-a partial decrement between consecutive writes because timer advancement is
-batched at line boundaries. Once loaded, the modeled 1986 counter expires after
-`$123 + 2` selected ticks.
+Suppose a program writes `$01` to `$FF94` and `$23` to `$FF95`
+to load `$123`. The
+first write restarts the counter with the old low byte. If that instruction
+finishes a scanline, `end_of_line` ticks the counter with the temporary value
+before the second instruction runs. If both writes fit on the same line,
+only the complete value reaches the line trailer. The second write restarts
+the counter for `$123 + 2` selected ticks.
 
 The fast source presents another batching detail. At each line trailer CoCoVM
 multiplies the sampled line budget by four when the live speed latch is normal
@@ -280,11 +284,11 @@ phase remains correct when a small reload expires many times in one line.
 Interrupt status is a latch, not a count: several TMR events before a status
 read still produce the single TMR bit.
 
-## HALT* Does Not Stop the World
+## `HALT*` Does Not Stop the World
 
-HALT* is not an interrupt request. A cartridge can hold the CPU bus, and the FD-502 does so during sector transfer. CoCoVM then burns one cycle at a time. CPU registers do not advance, but timed devices, the bus clock, line budget, and eventually the scanline trailer continue.
+`HALT*` is not an interrupt request. A cartridge can hold the CPU bus, and the FD-502 does so during sector transfer. CoCoVM then burns one cycle at a time. CPU registers do not advance, but timed devices, the bus clock, line budget, and eventually the scanline trailer continue.
 
-Release has a subtle rule: the first instruction after HALT* must execute before pending NMI, FIRQ, or IRQ is serviced. `prev_halted` recognizes that boundary. On release the scheduler steps once without polling; the following unit resumes normal interrupt service.
+Release has a subtle rule: the first instruction after `HALT*` must execute before pending NMI, FIRQ, or IRQ is serviced. `prev_halted` recognizes that boundary. On release the scheduler steps once without polling; the following unit resumes normal interrupt service.
 
 ```rust,ignore
 let (cycles, was_instruction) = if self.bus.halt_asserted() {
@@ -307,9 +311,9 @@ let (cycles, was_instruction) = if self.bus.halt_asserted() {
     (cycles, true)
 };
 ```
-*Listing 8-5. A released HALT* permits one instruction before pending interrupts are accepted (crates/coco-core/src/machine/run.rs, lines 68–86).*
+*Listing 8-5. A released `HALT*` permits one instruction before pending interrupts are accepted (`crates/coco-core/src/machine/run.rs`, lines 68–86).*
 
-This protects data. The FD-502 can release HALT* as the final byte appears and assert completion NMI, while disk code still needs the instruction that consumes that byte. Servicing NMI first loses it. `tests/halt.rs` proves the CPU stops while cartridge time advances and NMI arrives once after release. The FDC regression checks nonzero data across sector boundaries where the old ordering lost the last byte. Chapter 16, *Floppy Disks*, follows the full handshake.
+This protects data. The FD-502 can release `HALT*` as the final byte appears and assert completion NMI, while disk code still needs the instruction that consumes that byte. Servicing NMI first loses it. `tests/halt.rs` proves the CPU stops while cartridge time advances and NMI arrives once after release. The FDC regression checks nonzero data across sector boundaries where the old ordering lost the last byte. [Chapter 16, *Floppy Disks: The WD1773 and the FD-502*](ch16-floppy-disks.md) follows the full handshake.
 
 ## Two Famous Pokes, Three Models
 
@@ -317,12 +321,10 @@ This protects data. The FD-502 can release HALT* as the final byte appears and a
 
 On the CoCo 3, `$FFD9` sets the compatible R1 latch and `$FFD8` clears it. R0's `$FFD6`/`$FFD7` pair is inert. Thus the two familiar decimal pokes do not have one family-wide meaning.
 
-The effect waits for the next line because the scheduler already committed the
-current line's budget. A `POKE 65497,0` instruction itself completes under
-the old budget. Per-instruction devices see the new `cpu_fast` state after
-the write, while the remaining accounting boundary changes at line start.
-This makes speed switching deterministic without asking the scheduler to
-divide an instruction or retroactively resize cycles already spent.
+The store that BASIC executes for `POKE 65497,0` finishes under the
+current line's budget. Devices that sample `cpu_fast` after the store
+see the new setting immediately. The scheduler uses it to calculate a
+new budget at the beginning of the next line.
 
 `tests/speed.rs` checks those latches, parks the CPU on `BRA *`, and compares a slow field with a fast one. The accepted ratio is 1.9 through 2.1: wide enough for instruction overshoot, narrow enough to catch a scheduler that changes video cadence rather than CPU budget.
 
@@ -330,7 +332,7 @@ divide an instruction or retroactively resize cycles already spent.
 
 Nothing in the core waits for 16.68 milliseconds. A headless test can execute a thousand fields as fast as possible and get deterministic state. Real-time pacing belongs to `coco-egui`.
 
-The frontend clamps elapsed host time and adds `elapsed × field_rate` to fractional *field debt*. It runs the whole fields owed, carries the fraction, and caps work per update. A 120 Hz display alternates between owing zero and one field rather than doubling the CoCo. Pausing, restoring, or hitting a breakpoint resets debt, so stopped time is not replayed as a burst. Chapter 20, *The Frontend*, covers this pacing in detail.
+The frontend clamps elapsed host time and adds `elapsed × field_rate` to fractional *field debt*. It runs the whole fields owed, carries the fraction, and caps work per update. At 120 Hz, most host updates alternate between owing zero and one NTSC field. Pausing, restoring, or hitting a breakpoint resets debt, so stopped time is not replayed as a burst. [Chapter 20, *The Frontend: Windows, Frames, and Real Time*](ch20-the-frontend.md) covers this pacing in detail.
 
 Crystal clocks govern modeled devices. Scanline budgets coordinate them deterministically. Host time decides how many complete fields to request now. Mixing those scales would make tests depend on machine load and speed pokes depend on monitor refresh.
 
@@ -360,4 +362,4 @@ Limits remain explicit: PAL sync offsets are unverified; sync has scanline rathe
 
 The blinking prompt now has a complete path. A crystal supplies clocks. Instructions spend a line budget. The trailer changes sync signals. PIA flags or GIME latches assert a processor line. The ROM leaves its idle loop, works, and returns. Because the scheduler retains its place, the same path survives a debugger stop between any two instructions.
 
-The next chapter opens the PIAs themselves. Their flags are only one part of the job: the same pins scan the keyboard, compare joystick voltages, drive cassette and serial signals, and connect the machine's loose logic. Time tells us when those lines change. Chapter 9, *The PIAs*, shows what they mean.
+We know when the PIA flags change. What else can you do with those pins? In [Chapter 9, *The PIAs: Keyboard, Joysticks, and the Lines Between*](ch09-the-pias.md), you can scan the keyboard and measure a joystick position through the same port.

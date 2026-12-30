@@ -1,14 +1,16 @@
 # The Frontend: Windows, Frames, and Real Time
 
-A Color Computer thinks in fields. A modern desktop thinks in events, windows, audio callbacks, and monitor refreshes that may arrive at 60, 120, or some other number of times per second. If an emulator advances one field whenever its window redraws, moving the window to a 120 Hz display doubles the guest's speed. If it waits inside the UI callback until the next field, every other window becomes sluggish. If it runs too far ahead, the speakers reveal the mistake as a growing delay.
+Move a VM window from a 60 Hz monitor to a 120 Hz monitor. Does the music play an octave higher? It would if the emulator advanced one field on every redraw. Waiting inside the UI callback for the next field would slow down every other window. Running several fields ahead would put the sound behind the picture.
 
-CoCoVM keeps those clocks separate. The desktop application owns the virtual machines and advances them on the UI thread, but wall-clock debt—not redraw count—decides how many fields they run. Absolute deadlines ask the host for service without busy polling. A small audio cushion absorbs ordinary scheduling jitter. Fast-forward temporarily replaces real-time pacing, yet returns to the event loop every 50 ms. By the end of this chapter, you will be able to trace one desktop update from host input to pixels and audio, explain why foreground and background machines remain close to real time, and follow keyboard, mouse, and gamepad input into the emulated hardware.
+To hear the same note on either display, you have to count how many fields the CoCo owes you for the time that has passed. The desktop application runs those fields on the same thread that draws the windows. It keeps a little audio in reserve in case the next update runs late. Even in fast-forward, the VM checks after each field whether it has used up its 50 ms slice.
+
+Follow one update from a keypress to the picture and sound it produces. You can see where the frontend has to consult the clock, where it can wait, and what it does when the host misses a deadline.
 
 ## One Application, Several Windows
 
 CoCoVM uses `eframe`, the native application shell around the immediate-mode GUI library `egui`. In a retained-mode toolkit, the program constructs a tree of buttons, menus, and views, then mutates those objects later. In immediate mode, it describes the visible interface again on every update: draw this toolbar, show this menu if it is open, reserve the remaining rectangle for the display. `egui` retains the interaction state it needs, but application code remains ordinary control flow rather than a long-lived widget hierarchy.
 
-There is one root `ManagerApp`. It owns each running `CocoApp`, and each `CocoApp` owns a `coco-core` `Machine` plus host-only state: its texture, audio output, input queues, scheduling clock, menus, and status lights. Production does not launch a separate `eframe` application for every VM. The manager calls each VM's `window_ui` method while it draws the root application.
+There is one root `ManagerApp`. It owns each running `CocoApp`, and each `CocoApp` owns a `coco-core` `Machine` plus host-only state: its texture, audio output, input queues, scheduling clock, menus, and status lights. The manager calls each VM's `window_ui` method while it draws the root application.
 
 On a native backend, each running VM appears in an *immediate viewport*: an operating-system window whose contents are drawn from the root update. A runtime session identifier, rather than the editable machine name, keys the viewport. Renaming a machine therefore changes its title without creating a new window. The VM window reads its own focus and minimized state, because the manager window may be focused while a VM is in the background.
 
@@ -31,9 +33,9 @@ fn native_vm_window(
     })
 }
 ```
-*Listing 20-1. A running VM is drawn in an immediate viewport and reports an OS close request to the manager (crates/coco-egui/src/manager/vm_windows.rs, lines 32–48).*
+*Listing 20-1. A running VM is drawn in an immediate viewport and reports an OS close request to the manager (`crates/coco-egui/src/manager/vm_windows.rs`, lines 32–48).*
 
-Canceling the native close is deliberate. Closing a running VM may require a choice about shutting down or suspending, so the manager—not the window system—owns the lifecycle transition. Chapter 21, *The Virtual Machine Manager*, follows that transition and the files it touches.
+Canceling the native close is deliberate. Closing a running VM may require a choice about shutting down or suspending, so the manager—not the window system—owns the lifecycle transition. [Chapter 21, *The Virtual Machine Manager*](ch21-the-virtual-machine-manager.md) follows that transition and the files it touches.
 
 Some backends cannot create native child windows. CoCoVM then falls back to a small `egui::Window` over the manager. It shows the bare display rather than duplicating chrome that does not fit comfortably inside the manager canvas. The fallback still calls the same emulation step, so it changes presentation, not the virtual machine's timing model.
 
@@ -77,9 +79,9 @@ pub(crate) fn step_emulation(&mut self, ctx: &egui::Context, repaint_delay: Opti
     }
 }
 ```
-*Listing 20-2. Input, emulation, audio, presentation, and scheduling form one VM update (crates/coco-egui/src/app/frame.rs, lines 150–184, excerpted).*
+*Listing 20-2. Input, emulation, audio, presentation, and scheduling form one VM update (`crates/coco-egui/src/app/frame.rs`, lines 150–184, excerpted).*
 
-The second DriveWire poll is not redundant. The fields just executed may have completed a guest request, and the host side can observe it before the UI callback returns. Likewise, input is applied before fields run, so the next emulated scan sees the current host state rather than state delayed by another desktop frame.
+Why poll DriveWire twice in Listing 20-2? A guest request can finish while the fields run. The second poll picks it up before the UI callback returns. The keyboard needs the opposite order. Apply the input first so the next scan sees the key you pressed.
 
 Texture upload is also scheduled work rather than an unconditional copy. A running machine considers presentation at its service cadence; the presentation cache avoids converting unchanged pixels or unchanged display settings. A paused or suspended machine with a static display requests no periodic repaint. Television noise is different because it is intentionally animated: when the machine is not running, the frontend uses a 60 Hz foreground presentation timer or the 100 ms background timer. A running TV shares the VM's service ticks instead of adding a competing 60 Hz wakeup beside the machine's slightly different field rate.
 
@@ -106,7 +108,7 @@ fn fields_due_at(&mut self, now: std::time::Instant) -> usize {
     due
 }
 ```
-*Listing 20-3. Fractional field debt decouples guest speed from host redraw frequency and bounds catch-up work (crates/coco-egui/src/app/frame.rs, lines 130–142).*
+*Listing 20-3. Fractional field debt decouples guest speed from host redraw frequency and bounds catch-up work (`crates/coco-egui/src/app/frame.rs`, lines 130–142).*
 
 Two limits turn a host stall into dropped time rather than a catch-up spiral. `MAX_FRAME_DT` credits at most 0.25 seconds, even if the process was hidden or stopped in a debugger for much longer. `MAX_FIELDS_PER_UPDATE` then runs at most eight fields in one UI update. After subtracting those fields, the remaining debt is capped at one field. A 500 ms stall therefore does not produce a half-second burst. The VM makes bounded progress, discards the excess, and resumes from near the current wall clock.
 
@@ -142,7 +144,7 @@ fn advance(
     true
 }
 ```
-*Listing 20-4. A timer advances to the next interval boundary measured from the shared epoch (crates/coco-egui/src/app/scheduling.rs, lines 95–111).*
+*Listing 20-4. A timer advances to the next interval boundary measured from the shared epoch (`crates/coco-egui/src/app/scheduling.rs`, lines 95–111).*
 
 Sharing the epoch matters when several VM windows have the same cadence. If they opened at unrelated times and each kept its own phase, one could wake the root application just after another had gone idle. Aligned deadlines let equal-cadence VMs request the same host wake. Background service intervals remain whole multiples of a field, so they can align with foreground work too.
 
@@ -172,13 +174,13 @@ fn adjust_audio_cushion(&mut self, repaint_delay: Option<Duration>) {
     }
 }
 ```
-*Listing 20-5. Increasing the audio cushion runs ahead; reducing it pays those fields back through clock debt (crates/coco-egui/src/app/frame.rs, lines 49–61).*
+*Listing 20-5. Increasing the audio cushion runs ahead; reducing it pays those fields back through clock debt (`crates/coco-egui/src/app/frame.rs`, lines 49–61).*
 
 Pause, reset, restore, and the end of fast-forward clear the relevant scheduling or audio accounting. Without that reset, time spent in a debugger or state-loading dialog would appear as guest debt, and the next update would try to catch up with time during which the VM was intentionally stopped.
 
 ## Fast-Forward Without Freezing the Manager
 
-The MCP `wait` and `wait_for_text` operations sometimes care about a guest condition rather than real time. Waiting ten emulated seconds need not consume ten host seconds. CoCoVM can run the target VM unthrottled until it reaches a field count, matches screen text, hits a breakpoint, or exhausts the request's limit.
+Suppose you want to type a BASIC command as soon as the prompt appears. You can ask the Model Context Protocol (MCP) server to run a VM as fast as the host allows until `wait_for_text` sees the prompt or reaches its field limit. A plain `wait` counts fields, and `run_until_break` lets the debugger choose the stopping point. All three accept `fast_forward: true`.
 
 An unbounded loop on the UI thread would make that speed useless. The manager would stop drawing, other VMs would stop advancing, and the operating system could mark the application unresponsive. CoCoVM therefore gives each UI update a 50 ms fast-forward slice. It runs fields one at a time until the slice deadline or stop condition, returns to `egui`, requests an immediate repaint, and continues in the next update. The manager and peer VMs regain control several times per second.
 
@@ -190,7 +192,7 @@ Only one fast-forward may be active for a VM. Two concurrent requests could disa
 
 ## From Host Input to CoCo Pins
 
-The frontend's input problem is not “send characters to BASIC.” The CoCo has a keyboard matrix and analog joystick potentiometers. Games scan physical positions, distinguish shifted keys, and measure charging time. The host paths must end in those devices, which [Chapter 9](ch09-the-pias.md) describes from the hardware side.
+Hold down an arrow key in a game. You might be pressing a key in the CoCo's keyboard matrix, or you might be turning a joystick potentiometer all the way to one end. The game reads both through the PIAs. [Chapter 9, *The PIAs: Keyboard, Joysticks, and the Lines Between*](ch09-the-pias.md) explains what it sees at the pins.
 
 ![Application hotkeys are consumed before keyboard events reach positional or symbolic input, while mouse, gamepad, keys, and remote control converge on joystick pots and buttons.](images/fig-20-04-input-paths.svg)
 *Figure 20-4. Application hotkeys are consumed before keyboard events reach positional or symbolic input, while mouse, gamepad, keys, and remote control converge on joystick pots and buttons.*
@@ -219,7 +221,7 @@ pub(crate) fn consume_app_shortcuts(&mut self, ctx: &egui::Context) {
     // ...
 }
 ```
-*Listing 20-6. Frontend shortcuts are removed before keyboard events can drive the emulated matrix (crates/coco-egui/src/app/input.rs, lines 95–127, excerpted).*
+*Listing 20-6. Frontend shortcuts are removed before keyboard events can drive the emulated matrix (`crates/coco-egui/src/app/input.rs`, lines 95–127, excerpted).*
 
 Positional mode maps physical host keys to matrix positions and writes press and release state directly. Symbolic mode turns text events into queued taps; paste uses the same queue in either mode. The type-ahead state machine holds each synthesized key for at least two fields and releases it for at least one, advancing as emulated fields run rather than as desktop frames draw. While local or remote type-ahead is active, it owns the matrix so a positional snapshot cannot overwrite a key midway through its hold.
 
@@ -233,7 +235,7 @@ The process owns one `gilrs` gamepad backend. Every VM receives a cloneable `Rc<
 
 Remote joystick control is applied last, after the selected host source, so an automation client has an explicit override. All paths end by setting the same core axes and buttons. The guest sees PIA behavior, not whether the value originated in a mouse, a gamepad, or an MCP request.
 
-## Chrome That Reports Hardware Activity
+## Reading the Status Bar
 
 The VM window surrounds the 4:3 display with a toolbar, menus, dialogs, and a status bar. The toolbar provides lifecycle and common media actions. Menus expose devices whose options are too large for a single button. The status bar shows the current display, sound, keyboard, joysticks, and attached media. The manager can select icon-only modes independently for the toolbar and status bar, trading labels for display area without changing any machine state.
 
@@ -241,9 +243,9 @@ The VM window surrounds the 4:3 display with a toolbar, menus, dialogs, and a st
 
 *Figure 20-5. A VM window with its toolbar, status bar, and Disks menu open.*
 
-The device icons are painted vectors rather than font glyphs or image files. This keeps their geometry and active color consistent across platforms. Idle devices use dark gray; active devices use red. A tape reel advances from tape position or motor time, while storage and communication devices expose monotonic counters such as sectors or bytes transferred.
+CoCoVM draws the device icons with lines and curves. This keeps their geometry and active color consistent across platforms. Idle devices use dark gray; active devices use red. A tape reel advances from tape position or motor time, while storage and communication devices expose monotonic counters such as sectors or bytes transferred.
 
-A counter change is instantaneous, so drawing it for only one host update would produce an easy-to-miss flicker. `ActivityLatch` stretches a change into a 200 ms pulse. Its first observation merely records the current value. That rule matters after loading a state: a restored counter of 40,000 does not falsely claim that 40,000 bytes just moved. Later changes in either direction light the icon, because loading an older state can legitimately make a counter decrease.
+A disk activity counter can change between two redraws. How long should the light stay on? `ActivityLatch` gives you 200 ms to see the change. Its first observation records the counter and leaves the icon dark. That matters after loading a state. A restored counter of 40,000 tells you nothing about when those bytes moved. A later change in either direction lights the icon, even if you load an older state and the counter goes down.
 
 ```rust,ignore
 impl ActivityLatch {
@@ -272,7 +274,7 @@ impl ActivityLatch {
     }
 }
 ```
-*Listing 20-7. An activity latch turns a counter transition into a visible, clock-bounded pulse (crates/coco-egui/src/status_icons.rs, lines 104–128).*
+*Listing 20-7. An activity latch turns a counter transition into a visible, clock-bounded pulse (`crates/coco-egui/src/status_icons.rs`, lines 104–128).*
 
 Expiration is lazy. The latch does not schedule a repaint at the exact end of 200 ms; the next draw compares the stored instant with the wall clock. A window that has not redrawn for a second returns directly to idle instead of showing one stale active frame. The UI indication is deliberately host state and is not serialized with the virtual machine.
 
@@ -284,14 +286,12 @@ Native measurement answers a different question: whether those rules reduce work
 
 Those numbers describe the measured fixtures, not a promise that every machine uses 4% CPU. Default-TV presentation costs more than RGB, active cartridges and audio devices add work, and host hardware differs. The results also do not measure physical monitor presents, GPU submissions, or input-to-photon latency. Application callback and texture-upload counts are proxies for frontend work. Native automation could not establish a minimized-window transition, so deterministic tests provide that coverage.
 
-Chapter 26, *Performance*, returns to the measurement harnesses, their before-and-after results, and the work they cannot measure.
+[Chapter 26, *Performance*](ch26-performance.md) returns to the measurement harnesses, their before-and-after results, and the work they cannot measure.
 
-Audio results deserve the same restraint. The captures report fewer missing frames in several workloads and no overflow frames, but missing-frame counts vary between repetitions. The cushion is protection against ordinary callback jitter, not a guarantee against every host stall. That qualification matches the implementation: field debt is bounded precisely because the frontend chooses recovery over an impossible attempt to replay all lost time.
+The captures also report fewer missing audio frames in several workloads and no overflow frames. Missing-frame counts vary between runs. If the host stalls longer than the audio cushion can cover, you can still hear a gap.
 
-## Two Clocks, One Convincing Machine
+## Back to the Second Monitor
 
-The desktop frame and the emulated field now have separate jobs. `egui` decides when the application may respond and draw. Field debt decides how much guest time has elapsed. Absolute deadlines keep service from drifting with incidental UI events, while a shared epoch lets multiple machines wake together. Audio runs slightly ahead to survive normal lateness and pays that lead back when policy changes. Fast-forward borrows the same UI thread in short slices and resets the real-time clock when it finishes.
+Move the window to the faster display. The host may now offer twice as many chances to draw, but each one adds only half as much time to the field debt. The same number of CoCo fields feeds the speakers each second. The pitch stays put.
 
-Input follows the same boundary. Host keys, pointer coordinates, gamepad events, and remote requests are frontend concerns, but they converge on the keyboard matrix and joystick pots the machine actually exposes. Chrome observes counters and state without becoming part of the snapshot. The result is not a guest bolted to a window refresh; it is a timed machine whose desktop presentation can speed up, slow down, lose focus, or move between monitors without redefining a field.
-
-Chapter 21 widens the view from one running window to the manager that creates, suspends, resumes, configures, and ultimately owns every one of them.
+What happens if you close the window in the middle of that note? [Chapter 21](ch21-the-virtual-machine-manager.md) follows the close request back to the manager.

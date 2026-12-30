@@ -24,6 +24,10 @@ is that the computer comes with its own examiner. The people who wrote
 the ROM got to try their programs on the machine. They had no obligation
 to tell you everything they found out about it.
 
+You can follow the ROM selection in [Chapter 7, *The Address Space: SAM and the GIME MMU*](ch07-the-address-space.md)
+and the cartridge signals in [Chapter 17, *Cartridges and the Multi-Pak Interface*](ch17-cartridges-and-the-multi-pak.md).
+Trace a read in each window. Which select line reaches the slot each time?
+
 ## The Experiment and Its Rules
 
 The [Preface](preface.md) gives you my other reason for choosing the
@@ -78,8 +82,7 @@ raw findings, no preamble.
 ```
 *Listing Aft-1. How to report a hardware claim (`.claude/agents/hw-verify.md`, lines 48–52).*
 
-Consider the GIME timer in [Chapter 25, *Verifying Against
-Reality*](ch25-verifying-against-reality.md). If you go hunting for the
+Consider the GIME timer in [Chapter 25, *Verifying Against Reality*](ch25-verifying-against-reality.md). If you go hunting for the
 period of its fast clock, you can come home with a citation for 70 ns.
 You can also come home with a citation for 279.365 ns. Pick the first
 and your timer will run about four times as fast as it does with the

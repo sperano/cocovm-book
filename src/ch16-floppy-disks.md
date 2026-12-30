@@ -1,10 +1,10 @@
 # Floppy Disks: The WD1773 and the FD-502
 
-Type `DIR` under Disk Extended Color BASIC and the drive light comes on. A moment later, the screen fills with names. Between those two visible events, an 0.9 MHz processor accepts 256 bytes arriving at a pace set by a spinning disk. It cannot ask the disk to wait while it finishes another instruction.
+Type `DIR` under Disk Extended Color BASIC and the drive light comes on. A moment later, the screen fills with names. Between those two visible events, a 0.9 MHz processor accepts 256 bytes arriving at a pace set by a spinning disk. It cannot ask the disk to wait while it finishes another instruction.
 
-The FD-502 solves that problem with a surprisingly direct bargain: when the controller has no byte ready, it stops the MC6809E. When the byte arrives, it releases the processor long enough to execute the load that takes it. At the end of the sector it raises NMI to leave the transfer loop. Timing is part of the interface, not an implementation detail.
+The FD-502 solves that problem with a bargain: when the controller has no byte ready, it stops the MC6809E. When the byte arrives, it releases the processor long enough to execute the load that takes it. At the end of the sector it raises NMI to leave the transfer loop. Timing is part of the interface, not an implementation detail.
 
-This chapter follows that bargain from Disk BASIC's register writes through CoCoVM's WD1773 state machine. Along the way, we will read JVC disk geometry, see why a headerless OS-9 image needs a second opinion, and turn a Write Track byte stream into sectors. By the end, you can trace a sector read from command to NMI and identify which parts of the model are functional approximations rather than measured hardware timing.
+If `DIR` loses a byte, where do you look first? You can trace a Read Sector command from the drive-select latch to the last load before NMI, then check the geometry that tells CoCoVM where the sector lives in the disk image.
 
 ## A Cartridge That Adds a Disk System
 
@@ -20,7 +20,7 @@ The cartridge responds in two address windows. Its ROM appears through the cartr
 | `$FF4A` | Sector register | Sector register |
 | `$FF4B` | Data register; clears DRQ | Data register; clears DRQ |
 
-The split matters. The WD1773 knows about tracks, sectors, bytes, DRQ, and INTRQ. It does not know which of four CoCo drives is selected, which side the cable selects, or how its lines reach HALT* and NMI. DSKREG and the FD-502 board supply that glue. CoCoVM preserves the division: `WD1773` owns the command state machine, while `DiskCart` owns DSKREG, the DOS ROM, and four optional `JVCDisk` images.
+The split matters. The WD1773 knows about tracks, sectors, bytes, DRQ, and INTRQ. It does not know which of four CoCo drives is selected, which side the cable selects, or how its lines reach `HALT*` and NMI. DSKREG and the FD-502 board supply that glue. CoCoVM preserves the division: `WD1773` owns the command state machine, while `DiskCart` owns DSKREG, the DOS ROM, and four optional `JVCDisk` images.
 
 ![The FD-502 maps a mirrored DSKREG latch and four WD1773 registers into the SCS window.](images/fig-16-01-fd502-registers.svg)
 *Figure 16-1. The FD-502 maps a mirrored DSKREG latch and four WD1773 registers into the SCS window.*
@@ -31,7 +31,7 @@ Every DSKREG bit controls wiring outside the WD1773.
 
 | Bit | Mask | Meaning in CoCoVM |
 | ---: | ---: | --- |
-| 7 | `$80` | Enable HALT* while DRQ is low |
+| 7 | `$80` | Enable `HALT*` while DRQ is low |
 | 6 | `$40` | Select side 1 for drives 0–2, or select drive 3 |
 | 5 | `$20` | Select double density and enable NMI from INTRQ |
 | 4 | `$10` | Write precompensation select; stored but not acted on |
@@ -59,7 +59,7 @@ fn selected_drive(reg: u8) -> Option<usize> {
     }
 }
 ```
-*Listing 16-1. DSKREG drive selection follows the board's priority, not binary decoding (crates/coco-core/src/fdc/disk_cart.rs, lines 36–50).*
+*Listing 16-1. DSKREG drive selection follows the board's priority, not binary decoding (`crates/coco-core/src/fdc/disk_cart.rs`, lines 38–50).*
 
 Bit 5 also has a double life. The implementation passes it to the WD1773 as the density choice, and the cartridge uses it to gate INTRQ onto NMI. The real controller's DDEN pin is active in the opposite sense. CoCoVM does not emulate that electrical polarity because density affects only the Write Track parser: double-density MFM is parsed, while single-density FM is not. Bit 4 is retained in the latch but write precompensation has no modeled effect.
 
@@ -90,7 +90,7 @@ Reading status clears INTRQ. Reading or writing data clears DRQ. These side effe
 
 ## The Byte That Stops the Processor
 
-A sector read begins with software selecting a drive, side, motor, density, and NMI policy in DSKREG. It writes the track and sector registers as needed, then sends Read Sector to `$FF48`. The controller clears DRQ because no byte is ready yet. When software sets DSKREG's HALT-enable bit, the cartridge asserts HALT* whenever DRQ is low:
+A sector read begins with software selecting a drive, side, motor, density, and NMI policy in DSKREG. It writes the track and sector registers as needed, then sends Read Sector to `$FF48`. The controller clears DRQ because no byte is ready yet. When software sets DSKREG's HALT-enable bit, the cartridge asserts `HALT*` whenever DRQ is low:
 
 ```rust,ignore
 fn update_lines(&mut self) {
@@ -110,14 +110,14 @@ fn halt_asserted(&self) -> bool {
     !self.fdc.drq && self.dskreg & dskreg::HALT_ENABLE != 0
 }
 ```
-*Listing 16-2. `DiskCart` turns DRQ and INTRQ into the FD-502's HALT* and edge-latched NMI behavior (crates/coco-core/src/fdc/disk_cart.rs, lines 179–190 and 255–257).*
+*Listing 16-2. `DiskCart` turns DRQ and INTRQ into the FD-502's `HALT*` and edge-latched NMI behavior (`crates/coco-core/src/fdc/disk_cart.rs`, lines 179–190 and 255–257).*
 
-While HALT* is asserted, [Chapter 8, *Keeping Time*](ch08-keeping-time.md) showed that the MC6809E retires no instructions but the virtual machine continues to tick its cartridge. When the first byte becomes ready, WD1773 places it in the data register and raises DRQ. HALT* releases. The processor executes its waiting `LDA $FF4B`; that read takes the byte and clears DRQ, so HALT* asserts again. The same instruction can sit at the center of a 256-byte transfer without a polling branch around it.
+As [Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md) showed, the MC6809E retires no instructions while `HALT*` is asserted, but CoCoVM keeps ticking the cartridge. When the first byte becomes ready, WD1773 places it in the data register and raises DRQ. `HALT*` releases. The processor executes its waiting `LDA $FF4B`; that read takes the byte and clears DRQ, so `HALT*` asserts again. The same instruction can sit at the center of a 256-byte transfer without a polling branch around it.
 
-![A Read Sector command alternates HALT* with DRQ windows, then raises INTRQ and NMI after the last byte.](images/fig-16-02-sector-read-timeline.svg)
-*Figure 16-2. A Read Sector command alternates HALT* with DRQ windows, then raises INTRQ and NMI after the last byte.*
+![A Read Sector command alternates `HALT*` with DRQ windows, then raises INTRQ and NMI after the last byte.](images/fig-16-02-sector-read-timeline.svg)
+*Figure 16-2. A Read Sector command alternates `HALT*` with DRQ windows, then raises INTRQ and NMI after the last byte.*
 
-Completion has an ordering constraint. INTRQ clears HALT-enable and, when DSKREG bit 5 is set, produces a rising NMI edge. If INTRQ rose at the same instant as the final DRQ, the processor could accept NMI before its `LDA $FF4B` consumed the last byte. CoCoVM therefore lets the final byte out first, then delays completion by two byte times. The machine scheduler supplies the other half of the guarantee: the first instruction after HALT* releases runs before a pending interrupt is serviced.
+Completion has an ordering constraint. INTRQ clears HALT-enable and, when DSKREG bit 5 is set, produces a rising NMI edge. If INTRQ rose at the same instant as the final DRQ, the processor could accept NMI before its `LDA $FF4B` consumed the last byte. CoCoVM therefore lets the final byte out first, then delays completion by two byte times. The machine scheduler supplies the other half of the guarantee: the first instruction after `HALT*` releases runs before a pending interrupt is serviced.
 
 This sequence fixes a real class of emulator bugs. A transfer may look correct when filled with zeroes even if the last byte disappears. The integration test loads a pattern with nonzero bytes at sector boundaries and requires `LOADM` to preserve every byte. The content choice turns an ordering failure into an exact mismatch.
 
@@ -181,7 +181,7 @@ if implied_tracks == 0 || implied_tracks > MAX_FORMAT_TRACKS {
 }
 Some(sides)
 ```
-*Listing 16-3. OS-9 geometry is accepted only when LSN0 agrees with the whole headerless image (crates/coco-core/src/fdc/jvc.rs, lines 57–72).*
+*Listing 16-3. OS-9 geometry is accepted only when LSN0 agrees with the whole headerless image (`crates/coco-core/src/fdc/jvc.rs`, lines 57–72).*
 
 ## Formatting Is Parsing, Not Filling
 
@@ -212,7 +212,7 @@ fn step_data_field_term(
     }
 }
 ```
-*Listing 16-4. A complete data field reaches the image only when its CRC marker arrives (crates/coco-core/src/wd1773/transfer.rs, lines 286–304).*
+*Listing 16-4. A complete data field reaches the image only when its CRC marker arrives (`crates/coco-core/src/wd1773/transfer.rs`, lines 289–304).*
 
 The ID field's side byte is discarded. The real WD1773 takes side selection from board wiring, so the parser uses the live DSKREG side when it writes the sector. This distinction also appears during Read Sector: the implementation samples the live side when the first data byte streams, not only when the command is dispatched. The OS-9 RBF driver changes DSKREG during that interval.
 
@@ -228,13 +228,15 @@ A snapshot separates device state from media content. It serializes the WD1773 r
 
 The transfer buffer is the subtle exception. A Read Sector already in progress carries the staged sector bytes inside the snapshot because they are now device state, like RAM or a CPU register. The backing image itself remains external. Restore validates the buffer index and checks sector transfer bounds against the reattached disk before execution resumes.
 
-This policy keeps copyrighted disk images out of `.ccstate` while preserving an exact mid-sector stop. It also means a snapshot is not a backup of removable media. Move or alter the referenced image and restoration can fail its media or geometry checks.
+A save state can resume a transfer in mid-sector, but you still need the disk image. As [Chapter 22, *Save States*](ch22-save-states.md) explains, the frontend warns if the hash changes. A missing image or incompatible geometry can prevent the restore.
 
 TODO(screenshot): Capture a running CoCoVM VM after `DIR` lists a mounted disk, with the status bar's selected drive icon lit; crop to the VM window as Figure 16-5.
 
+*Figure 16-5. The drive light comes on as Disk BASIC reads the directory.*
+
 ## Verification from Registers to Operating Systems
 
-The controller tests begin at the latch. They prove DSKREG reads as open bus, drive-selection priority, bit 6's side-versus-drive-3 behavior, HALT* as “HALT enabled and DRQ low,” INTRQ clearing HALT-enable, and NMI occurring once on the enabled rising edge. Status tests distinguish missing media and a stopped motor.
+The controller tests begin at the latch. They prove DSKREG reads as open bus, drive-selection priority, bit 6's side-versus-drive-3 behavior, `HALT*` as “HALT enabled and DRQ low,” INTRQ clearing HALT-enable, and NMI occurring once on the enabled rising edge. Status tests distinguish missing media and a stopped motor.
 
 WD1773 tests then drive registers directly. Restore and Seek check physical and visible tracks. Sector reads require 256 exact bytes paced by DRQ, verify the 900-cycle first-byte delay, and change side selection between command dispatch and the data field. Writes round-trip through the image; write protection, missing sectors, multiple-sector rollover, Force Interrupt, and status-read side effects each reach their error or completion branch.
 
@@ -242,8 +244,8 @@ Geometry tests cover header defaults, explicit headers, the side-interleaved off
 
 The strongest checks boot software. With ROM assets present, one test reaches Disk BASIC and requires `DIR` to list a synthesized file. Another runs `LOADM` across sector boundaries and compares every nonzero byte. DSKINI formats a zero-track image and then runs `DIR` without an I/O error. A NitrOS-9 Level 2 disk boots to its shell prompt, exercising the delayed first DRQ and live side selection. The HDB-DOS integration test switches between DriveWire and the FD-502 and verifies both directories.
 
-Snapshot tests stop a standalone FD-502, and another inside a Multi-Pak, with HALT* asserted in the middle of a sector. Original and restored machines must finish with identical bytes and CPU snapshots. Tests needing ROMs or the NitrOS-9 image return early when those external assets are absent, so their presence is required before treating those particular paths as executed.
+Snapshot tests stop a standalone FD-502, and another inside a Multi-Pak, with `HALT*` asserted in the middle of a sector. Original and restored machines must finish with identical bytes and CPU snapshots. Tests needing ROMs or the NitrOS-9 image return early when those external assets are absent, so their presence is required before treating those particular paths as executed.
 
 The boundaries of that evidence are as useful as the passes. There is no cycle-exact rotational model, no index pulse, no Read Track, no FM format parser, and no generated CRC. The tests establish compatibility with the drivers and images they exercise, not every WD1773 board or damaged disk.
 
-The FD-502 turns a floppy's pace into processor control. DSKREG selects the mechanism, DRQ opens brief windows for byte instructions, and INTRQ closes the operation with an NMI only after the last byte is safe. CoCoVM models that conversation at the level software observes while keeping disk geometry and formatting explicit. The next chapter follows the same cartridge port beyond the disk controller, where banked ROMs and the Multi-Pak make selection itself part of the machine.
+The FD-502 turns a floppy's pace into processor control. DSKREG selects the mechanism, DRQ opens brief windows for byte instructions, and INTRQ closes the operation with an NMI only after the last byte is safe. CoCoVM models that conversation at the level software observes while keeping disk geometry and formatting explicit. [Chapter 17, *Cartridges and the Multi-Pak Interface*](ch17-cartridges-and-the-multi-pak.md) follows the same cartridge port beyond the disk controller, where banked ROMs and the Multi-Pak make selection itself part of the machine.

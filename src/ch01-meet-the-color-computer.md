@@ -37,7 +37,8 @@ launch from the catalogs.
 *Figure 1-1. The Color Computer line from its introduction to its last Tandy catalog appearance.*
 
 The companion chips let the processor and the display take turns with memory.
-The MC6883 (SAM) supplied addresses and the MC6847 (VDG) drew characters. Sharing saved the cost of separate display RAM.
+The MC6883 (SAM) supplied addresses and the MC6847 (VDG) drew characters.
+Sharing saved the cost of separate display RAM.
 [Chris Lomont](appendix-e-further-reading.md#hardware-and-software) explains the
 arrangement in Figure 1-2.
 
@@ -107,8 +108,7 @@ The comparator lets you measure a joystick voltage by comparing it with a
 voltage you choose. PIA1 drives a six-bit *digital-to-analog converter* (DAC).
 Pick a value halfway up the range, read the answer on PIA0, and try the midpoint
 of the remaining half. Six questions distinguish 64 positions. The same DAC can
-play sound or send a signal to tape. [Chapter 9, *The PIAs: Keyboard, Joysticks,
-and the Lines Between*](ch09-the-pias.md) follows the wiring.
+play sound or send a signal to tape. [Chapter 9, *The PIAs: Keyboard, Joysticks, and the Lines Between*](ch09-the-pias.md) follows the wiring.
 
 ### The second reader of RAM
 
@@ -149,8 +149,7 @@ starting address and see different bytes.
 
 Video has its own starting point in physical memory. Map a block into a CPU
 window, draw in it, then map your program's data back in. The display can keep
-showing the drawing. [Chapter 7, *The Address Space: SAM and the GIME
-MMU*](ch07-the-address-space.md) works through the translation.
+showing the drawing. [Chapter 7, *The Address Space: SAM and the GIME MMU*](ch07-the-address-space.md) works through the translation.
 
 Figure 1-3 shows separate red, green, and blue (RGB) signals going to a monitor.
 A television recovers color from a combined signal. Either way the GIME can
@@ -262,15 +261,13 @@ an SP0256-AL2 speech chip. CoCoVM runs that firmware in
 The FD-502 floppy controller supplies both ROM and I/O registers. At cold start
 BASIC checks `$C000` for the disk ROM signature. The cartridge adds Disk
 Extended Color BASIC, usually called Disk BASIC. The board's drive latch
-responds at `$FF40` and its WD1773 controller at `$FF48`–`$FF4B`. [Chapter 16,
-*Floppy Disks: The WD1773 and the FD-502*](ch16-floppy-disks.md) follows one
+responds at `$FF40` and its WD1773 controller at `$FF48`–`$FF4B`. [Chapter 16, *Floppy Disks: The WD1773 and the FD-502*](ch16-floppy-disks.md) follows one
 sector into memory.
 
 The Games Master Cartridge adds an SN76489A sound generator. A serial card can
 add a 6551 serial interface, and a Disto board can supply an MSM6242 clock. Each
 card needs addresses where it can answer without talking over another device.
-[Chapter 17, *Cartridges and the Multi-Pak
-Interface*](ch17-cartridges-and-the-multi-pak.md) follows the signals.
+[Chapter 17, *Cartridges and the Multi-Pak Interface*](ch17-cartridges-and-the-multi-pak.md) follows the signals.
 
 A cassette has no window of its own. The ROM reads a signal through PIA1 at
 `$FF20`, times the transitions, assembles bytes, and puts the program in RAM.
@@ -283,8 +280,7 @@ address through registers at `$FF80`–`$FF86`. On a read, the data appears in t
 RAM the buffer points to. With DriveWire the driver sends a request to a server.
 CoCoVM's Becker port uses `$FF41` for status and `$FF42` for data. The server
 can live inside the same desktop application. The guest still has to speak the
-protocol byte by byte. [Chapter 18, *Hard Disks and
-DriveWire*](ch18-hard-disks-and-drivewire.md) compares the two paths.
+protocol byte by byte. [Chapter 18, *Hard Disks and DriveWire*](ch18-hard-disks-and-drivewire.md) compares the two paths.
 
 ### When BASIC gives up the machine
 
@@ -408,8 +404,7 @@ CoCo 1 and CoCo 2 renderer takes a snapshot at field end. A CoCo 3 in a native
 GIME mode can change the picture from one scanline to the next. Try changing the
 border halfway down the display. A test that samples a pixel above the change
 and another below it can distinguish those two approaches. You need a finer test
-still to place a change halfway across a line. [Chapter 8, *Keeping Time:
-Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md) works out the
+still to place a change halfway across a line. [Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md) works out the
 consequences for interrupts and video.
 
 ### What you can prove at the prompt
@@ -447,6 +442,6 @@ On the CoCo 2 that digit at `$041F` goes through the SAM and the VDG. On the
 CoCo 3 it goes through the GIME. The game can use the same address because the
 newer machine starts out with the same 32 columns.
 
-In Chapter 2, *A Tour of CoCoVM*, you'll start the two machines side by side.
+In [Chapter 2, *A Tour of CoCoVM*](ch02-a-tour-of-cocovm.md), you'll start the two machines side by side.
 Try the width experiment again. This time see what the CoCo 2 makes of a request
 for 80 columns.

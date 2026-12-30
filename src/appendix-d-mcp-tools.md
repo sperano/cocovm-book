@@ -6,11 +6,14 @@ as `running`. If you suspend it instead, you have to resume it before you can
 write the register.
 
 Use `tools/list` to get the schemas and `tools/call` to invoke a tool. The
-groups follow [Chapter 24](ch24-the-mcp-server.md), *Driving the Machine from
-Outside: The MCP Server*. The catalog comes from
+groups follow [Chapter 24, *Driving the Machine from Outside: The MCP Server*](ch24-the-mcp-server.md). The catalog comes from
 `crates/coco-egui/src/control/tool_defs.rs` and its modules in
 `control/tool_defs/`. The handlers in `control/tools.rs`, `control/tools/`,
 and `manager/control/dispatch.rs` determine when a call can run.
+
+To try a call at a BASIC prompt, start with the session in
+[Chapter 2, *A Tour of CoCoVM*](ch02-a-tour-of-cocovm.md). For the difference between a saved machine
+and a running VM, see [Chapter 21, *The Virtual Machine Manager*](ch21-the-virtual-machine-manager.md).
 
 ## How to read the tables
 

@@ -1,24 +1,15 @@
 # Building the CPU Core
 
-A CPU emulator can fail while looking healthy. The screen appears, the BASIC
-prompt accepts a line, and thousands of instructions run before one unusual
-indexed operand or interrupt frame sends execution into weeds. The failure may
-begin with one wrong address, one write in the wrong order, or one cycle that
-was never charged. By the time it becomes visible, the instruction responsible
-is far behind us.
+The screen looks right and BASIC accepts a line. Then a game hangs.
+Suppose the first bad instruction was `STA ,X+`. Did the store use the
+old value of X? Did it advance X by one? How many cycles did it take?
 
-The way out is to make the core boring in the best sense: one authoritative
-dispatch, small helpers with narrow contracts, explicit cycle arithmetic, and a
-bus that reveals every externally visible access. CoCoVM's `mc6809` crate uses
-that design. It implements the complete documented user-mode MC6809 instruction
-set without knowing anything about a CoCo's RAM, ROM, video, or keyboard.
-
-This chapter follows the paths where CPU cores tend to go wrong. We will walk
-from `step` through prefix pages and indexed postbytes, then through
-read-modify-write instructions, register transfers, stacks, interrupts, and the
-disassembler. At the end, you will have a practical shape for a CPU core of
-your own: not a transcription of 256 boxes, but a collection of mechanisms
-whose boundaries match the processor's observable behavior.
+To build a CPU core you need a way to answer each question separately.
+Follow the store through CoCoVM's `mc6809` crate. You can watch the
+dispatcher choose the operation, the address decoder update X, and the
+bus receive the write. The same helpers serve a whole family of opcodes.
+Once you know where to look, you can check every member of that family
+against the same rule.
 
 ## Drawing the Boundary
 
@@ -48,7 +39,7 @@ pub trait Bus {
     // ...
 }
 ```
-*Listing 5-1. The CPU's complete bus contract (crates/mc6809/src/lib.rs, lines 29–42).*
+*Listing 5-1. The two byte operations and the default word read (`crates/mc6809/src/lib.rs`, lines 29–49, excerpted).*
 
 That interface is generic rather than a trait object stored inside `MC6809`.
 The caller passes `&mut impl Bus` to `step`, `reset`, and each external
@@ -86,7 +77,7 @@ each call burns one idle cycle until an interrupt method changes the state.
 When the CPU is running, `fetch_u8` reads PC and increments it with wrapping
 arithmetic. A single `match` then owns the base opcode map.
 
-![The path through MC6809 step from state check to an opcode family](images/fig-05-01-step-flow.svg)
+![The path through `MC6809::step` from state check to an opcode family.](images/fig-05-01-step-flow.svg)
 *Figure 5-1. The path through `MC6809::step` from state check to an opcode family.*
 
 ```rust,ignore
@@ -115,7 +106,7 @@ pub fn step(&mut self, bus: &mut impl Bus) -> u32 {
     cycles
 }
 ```
-*Listing 5-2. The outer shape of instruction execution (crates/mc6809/src/exec.rs, lines 12–31 and 88–92).*
+*Listing 5-2. The outer shape of instruction execution (`crates/mc6809/src/exec.rs`, lines 12–31 and 88–92).*
 
 The match delegates contiguous families to functions such as
 `exec_control_transfer`, `exec_alu8`, `exec_indexed`, `exec_logic8`,
@@ -134,9 +125,8 @@ transfer first also documents the processor's irregular decode.
 
 The fallback treats an undecoded illegal opcode as a two-cycle NOP. That is an
 emulator policy, not a promise that every physical MC6809 revision behaves so.
-The important design point is that the policy is explicit and is mirrored by
-the disassembler. Illegal bytes cannot silently acquire an operand length in
-one subsystem but not the other.
+The disassembler must follow the same policy or it may lose its place
+at the next byte.
 
 ### Prefix pages
 
@@ -167,7 +157,7 @@ writes through the bus, and adds the family's base cost. Separating address
 formation from the operation prevents dozens of opcode arms from growing
 their own subtly different versions of auto-increment and PC-relative math.
 
-![How ea_indexed separates the five-bit and full postbyte forms](images/fig-05-02-indexed-flow.svg)
+![How `ea_indexed` separates the five-bit and full postbyte forms.](images/fig-05-02-indexed-flow.svg)
 *Figure 5-2. How `ea_indexed` separates the five-bit and full postbyte forms.*
 
 The first split is bit 7. When it is clear, bits 5 and 6 choose X, Y, U, or S,
@@ -190,14 +180,15 @@ fn ea_indexed_full(&mut self, bus: &mut impl Bus, pb: u8) -> (u16, u32) {
     (ea, extra)
 }
 ```
-*Listing 5-3. Applying indirection after indexed submode dispatch (crates/mc6809/src/addressing.rs, lines 77–90).*
+*Listing 5-3. Applying indirection after indexed submode dispatch (`crates/mc6809/src/addressing.rs`, lines 79–90).*
 
-This structure makes indirection a final transformation rather than a branch
-duplicated across every legal mode. The submode produces an address and its
-own timing. If the indirect bit is set, the bus reads a big-endian pointer at
-that address and three cycles are added. Extended indirect contributes two
-cycles while fetching its absolute address, then the common pointer read adds
-three, giving the documented five-cycle indexed surcharge.
+Try the store from the opening, `STA ,X+`. Opcode `$A7` takes you to
+`exec_indexed` in `crates/mc6809/src/exec/exec_data.rs`. Its postbyte is
+`$80`. Start with X at `$2000`. The `,R+` arm in `ea_indexed_submode` saves
+`$2000`, sets X to `$2001`, and returns the saved address with two extra
+cycles. Bit 4 is clear, so Listing 5-3 skips the pointer read. The store
+writes A to `$2000`, updates the flags, and returns six cycles, four for
+the store and two for the update.
 
 The submode match preserves ordering that software can observe. `,R+` returns
 the old register and then increments it. `,-R` decrements first and returns the
@@ -261,7 +252,7 @@ pub(crate) fn rmw_apply(&mut self, op_nibble: u8, m: u8) -> u8 {
     }
 }
 ```
-*Listing 5-4. The RMW low-nibble operation table (crates/mc6809/src/alu.rs, lines 163–187 and 197–200).*
+*Listing 5-4. The RMW low-nibble operation table (`crates/mc6809/src/alu.rs`, lines 163–187 and 197–200).*
 
 A table like this is safer than scattering undocumented aliases through five
 addressing-mode arms. NEG and its alias share the same subtraction helper, so
@@ -304,8 +295,8 @@ means the *other* stack pointer: U for an S-stack instruction, S for a U-stack
 instruction. Pushing proceeds PC, other stack pointer, Y, X, DP, B, A, CC.
 Pulling reverses that order.
 
-![The byte and register order of PSH and PUL transfers](images/fig-05-04-stack-order.svg)
-*Figure 5-4. The byte and register order of PSH and PUL transfers.*
+![The byte and register order of PSH and PUL transfers](images/fig-05-03-stack-order.svg)
+*Figure 5-3. The byte and register order of PSH and PUL transfers.*
 
 ```rust,ignore
 pub(crate) fn push16_s(&mut self, bus: &mut impl Bus, val: u16) {
@@ -319,7 +310,7 @@ pub(crate) fn pull16_s(&mut self, bus: &mut impl Bus) -> u16 {
     v
 }
 ```
-*Listing 5-5. Big-endian 16-bit transfers on the S stack (crates/mc6809/src/stack.rs, lines 8–20).*
+*Listing 5-5. Big-endian 16-bit transfers on the S stack (`crates/mc6809/src/stack.rs`, lines 8–20).*
 
 The predecrement in `push16_s` reserves both bytes, then `write_u16` stores the
 high byte at the lower address and the low byte above it. The general `psh`
@@ -347,8 +338,8 @@ on one state transition. `nmi` first checks whether recognition is armed.
 chooses a cycle cost from the current execution state, then calls
 `enter_interrupt` to stack, mask, load the vector, and resume running.
 
-![The common delivery path for NMI, IRQ, and FIRQ](images/fig-05-03-interrupt-flow.svg)
-*Figure 5-3. The common delivery path for NMI, IRQ, and FIRQ.*
+![The common delivery path for NMI, IRQ, and FIRQ](images/fig-05-04-interrupt-flow.svg)
+*Figure 5-4. The common delivery path for NMI, IRQ, and FIRQ.*
 
 ```rust,ignore
 fn enter_interrupt(
@@ -378,7 +369,7 @@ fn enter_interrupt(
     self.state = State::Running;
 }
 ```
-*Listing 5-6. The shared interrupt state transition (crates/mc6809/src/lib.rs, lines 286–313).*
+*Listing 5-6. The shared interrupt state transition (`crates/mc6809/src/lib.rs`, lines 288–313).*
 
 IRQ and NMI request an entire frame. The helper sets E in the CC value before
 pushing all registers. FIRQ clears E and pushes only PC and CC using
@@ -430,8 +421,8 @@ halted states, taken long branches, indirect addressing, and interrupt wakes.
 ## The Disassembler as a Mirror
 
 A debugger cannot reuse `step` to decode an instruction: execution changes
-registers and may touch side-effecting addresses. CoCoVM's disassembler is a
-pure function over a byte-reader closure. A small `Reader` owns a cursor and
+registers and may touch side-effecting addresses. You supply CoCoVM's disassembler
+with a closure that reads one byte at a time. A small `Reader` owns a cursor and
 length. Tables map opcodes to a mnemonic and rendering mode; shared rendering
 logic consumes exactly the bytes that mode requires.
 
@@ -451,26 +442,22 @@ pub fn disassemble(read: &mut impl FnMut(u16) -> u8, pc: u16) -> Insn {
     }
 }
 ```
-*Listing 5-7. A bounded reader drives static disassembly (crates/mc6809/src/disasm.rs, lines 40–56).*
+*Listing 5-7. A byte reader drives static disassembly (`crates/mc6809/src/disasm.rs`, lines 43–56).*
 
-The tables mirror `step` byte for byte, including prefix pages and illegal
-opcodes. An illegal opcode renders as `???` while consuming the same number of
-bytes execution would consume. Otherwise a scrolling disassembly could become
-permanently misaligned after one unknown byte, making every later instruction
-look wrong.
+Suppose your program counter points into an I/O page. Decoding an opcode
+there with an ordinary bus read could acknowledge an interrupt. The
+debugger in `crates/coco-egui/src/debugger/disasm.rs` supplies a closure
+that calls `SystemBus::peek` to leave those flags alone. The decoder
+requests only the opcode and operand bytes it needs. For an indirect
+operand it shows the addressing mode without following the pointer.
 
-“Pure” does not mean free to read ahead. The closure may ultimately target a
-live machine bus, where a read can clear a flag. `Reader` calls it only for the
-opcode and operand bytes required by the selected mode. Indexed rendering
-decodes the postbyte and fetches displacement bytes when that form calls for
-them; it does not probe the effective address or follow an indirect pointer.
-The debugger can therefore inspect code without executing an I/O transaction
-that the instruction itself has not yet performed.
+An undecoded opcode prints as `???`. Check how many bytes it consumes.
+If the disassembler skips an extra byte, the next line starts inside
+another instruction. The error can spoil an entire screen of code.
 
 Execution remains the authority. The disassembler's tables are a deliberately
 separate representation optimized for names, syntax, and byte lengths. Tests
-cross-check representative encodings and indexed forms, while Chapter 6,
-*Trusting the CPU*, develops the broader strategy for detecting drift between
+cross-check representative encodings and indexed forms, while [Chapter 6, *Trusting the CPU*](ch06-trusting-the-cpu.md) develops the broader strategy for detecting drift between
 the two representations and between CoCoVM and reference emulators.
 
 ## Building Your Own Core
@@ -494,15 +481,12 @@ transfer rules. Interrupt tests pin masks, frames, wake states, and cumulative
 costs. Undocumented behavior is isolated and tied to measurements instead of
 being generalized from the tidy parts of the opcode map.
 
-Return to the failure from the opening: the screen works until one rare
-instruction derails it. With this design, “the CPU went wrong” becomes a much
-smaller question. Did dispatch choose the family? Did address formation return
-the right address and surcharge? Did the bus see the right ordered accesses?
-Did the ALU set the exact flags? Did the path charge time once? Those questions
-can be answered at the instruction that caused the divergence, before the
-visible symptom appears.
+Go back to `STA ,X+`. Give the core a recording bus and put a recognizable
+byte in A. You can check the address and value of the write, inspect X after
+`step`, and compare the cycle count with the six you worked out earlier.
+You can run the whole experiment before BASIC draws its first character.
 
 That still leaves the hardest question: how do we know all of those local
-answers match a real MC6809? The next chapter turns from construction to
+answers match a real MC6809? [Chapter 6](ch06-trusting-the-cpu.md) turns from construction to
 evidence—family tests, ROM walks, exerciser programs, and first-divergence trace
 comparison.

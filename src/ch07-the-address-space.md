@@ -34,8 +34,8 @@ a CoCo 3 it may instead be a GIME register, a hardwired internal-ROM byte, a
 ROM selected by INIT0, or a translated physical RAM byte.
 
 The two designs suit different goals. The SAM's few memory controls are enough
-to expose a ROM map, make all 64K writable, and select either half of 64K RAM
-in the lower 32K window. Its other strobes configure video addressing and CPU
+to show ROM, expose RAM through `$FEFF`, or select either half of 64K RAM
+in the lower 32K window. Its other strobes control video addressing and CPU
 speed. The GIME preserves compatibility strobes but adds sixteen MMU registers:
 eight slots for each of two tasks. A program can prepare a complete alternate
 64K view and switch to it by changing one bit in INIT1.
@@ -94,11 +94,11 @@ pub fn write_strobe(&mut self, addr: u16) {
     }
 }
 ```
-*Listing 7-1. SAM control writes derive both the bit number and its new value from the address (crates/coco-core/src/sam.rs, lines 235–252).*
+*Listing 7-1. SAM control writes derive both the bit number and its new value from the address (`crates/coco-core/src/sam.rs`, lines 235–252).*
 
 At power-up, TY is clear and the ROM map is active. CPU addresses
 `$0000`–`$7FFF` select RAM. Extended Color BASIC occupies `$8000`–`$9FFF`,
-Color BASIC occupies `$A000`–`$BFFF`, and the cartridge CTS* window occupies
+Color BASIC occupies `$A000`–`$BFFF`, and the cartridge `CTS*` window occupies
 `$C000`–`$FEFF`. The I/O decode interrupts that last range at `$FF00`. Finally,
 `$FFE0`–`$FFFF` reads the top 32 bytes of Color BASIC ROM, corresponding to
 `$BFE0`–`$BFFF`, so the processor can always fetch its hardware vectors.
@@ -119,9 +119,9 @@ Consider physical RAM at `$8123`. In the ROM map a CPU read from logical
 `$8123` sees Extended BASIC, and a write is discarded. Set P1 and logical
 `$0123` reaches that physical byte while the ROM remains visible at `$8123`.
 Alternatively, set TY and logical `$8123` itself becomes RAM. P1 is then
-irrelevant because the complete physical 64K is already exposed in place. The
-two controls solve related problems in different ways: P1 provides a 32K
-window; TY removes the ROM and cartridge selections.
+irrelevant because each address through `$FEFF` now selects the RAM
+byte with the same number. P1 gives you a 32K window. TY removes the ROM
+and cartridge selections.
 
 The vector mirror demonstrates why all-RAM is not literally all 65,536
 addresses. Suppose software has set M1 and TY, stored a byte at physical
@@ -138,10 +138,8 @@ the lower 32K. The CPU decoder currently uses M1 as a 64K-or-not proxy for TY
 and P1; it does not implement the full M0:M1 CPU decode. The video address mask
 does distinguish 4K, 16K, and 64K using both bits.
 
-This is an important boundary between emulation fact and hardware claim. The
-code accurately states its present policy, including the omission. It does not
-claim that a physical 4K CoCo leaves every higher RAM select electrically open
-in exactly the same way.
+If you try the same read on a physical 4K machine, treat its response as
+a separate measurement. The open-bus value describes CoCoVM's decoder.
 
 ### A Target Before a Device
 
@@ -196,7 +194,7 @@ pub fn map(&self, addr: u16) -> SAMTarget {
     }
 }
 ```
-*Listing 7-2. The SAM resolves fixed regions before its selectable RAM and ROM maps (crates/coco-core/src/sam.rs, lines 256–292).*
+*Listing 7-2. The SAM resolves fixed regions before its selectable RAM and ROM maps (`crates/coco-core/src/sam.rs`, lines 256–292).*
 
 ## Eight Slots into Physical Memory
 
@@ -249,7 +247,7 @@ pub fn write_init1(&mut self, val: u8) {
     self.task = usize::from(val & init1::TR != 0);
 }
 ```
-*Listing 7-3. GIME translation selects one task and one 8K slot (crates/coco-core/src/gime.rs, lines 245–265).*
+*Listing 7-3. GIME translation selects one task and one 8K slot (`crates/coco-core/src/gime.rs`, lines 245–265).*
 
 When MMUEN is clear, the GIME uses a fixed window at physical
 `$70000`–`$7FFFF`: translation is `$70000 | logical`. `SystemBus::phys` then
@@ -341,7 +339,7 @@ Two regions refuse to fit that table. INIT0 bit MC3 controls logical
 MMU. With MC3 clear, the page follows the normal map: ROM when ROM is enabled,
 or translated RAM in all-RAM mode. CoCoVM's comments record why the ROM case
 matters: a cartridge can keep data in the final `$200` bytes of its image even
-though its normal CTS* window ends at `$FDFF`.
+though its normal `CTS*` window ends at `$FDFF`.
 
 The second exception is absolute. Reads at `$FFE0`–`$FFFF` always come from
 internal ROM. They ignore the MMU, MC1:MC0, TY, installed cartridge, and the
@@ -352,7 +350,7 @@ MC6809 hardware vector, so reset and interrupt entry retain a stable source
 while software rearranges the rest of memory.
 
 ROM overlay is asymmetric on the CoCo 3: a read in visible ROM returns ROM, but
-a write below `$FFE0` reaches the translated RAM underneath. A program can
+a write in that ROM window reaches the translated RAM underneath. A program can
 prepare hidden RAM and reveal it by setting TY without changing the mapping.
 This is not how the plain SAM path behaves; there, writes to the visible ROM
 map are discarded. Treating both variants as one generic “ROM” device would
@@ -399,7 +397,7 @@ fn is_rom_window(&self, addr: u16) -> bool {
     (ROM_WINDOW_BASE..CONSTANT_RAM_BASE).contains(&addr)
 }
 ```
-*Listing 7-4. Physical RAM masking and the ROM predicate give the `$FE00` page its special behavior (crates/coco-core/src/bus.rs, lines 248–271).*
+*Listing 7-4. Physical RAM masking and the ROM predicate give the `$FE00` page its special behavior (`crates/coco-core/src/bus.rs`, lines 248–271).*
 
 ## The I/O Page
 
@@ -415,7 +413,7 @@ appear again in later chapters; here the important point is which select wins.
 | --- | --- |
 | `$FF00`–`$FF1F` | PIA0, four registers mirrored through the range |
 | `$FF20`–`$FF3F` | PIA1, four registers mirrored through the range |
-| `$FF40`–`$FF5F` | Cartridge SCS*; MC2 clear reads `$00` and drops writes |
+| `$FF40`–`$FF5F` | Cartridge `SCS*`; MC2 clear reads `$00` and drops writes |
 | `$FF60`–`$FF7E` | Cartridge extension, not gated by MC2 |
 | `$FF7F` | Multi-Pak Interface control register |
 | `$FF80`–`$FF86` | Virtual hard disk LRN, status/command, buffer, and select |
@@ -432,7 +430,7 @@ registers repeat eight times. Reads refresh the modeled input pins before
 asking the PIA for its register value. That detail is why the bus cannot reduce
 I/O to a byte array.
 
-MC2 is a gate on the whole SCS* range, not a width selector. When closed, the
+MC2 is a gate on the whole `SCS*` range, not a width selector. When closed, the
 GIME path returns a hard zero and neither the cartridge nor the Becker port
 sees a write. When open, the Becker status and data registers at `$FF41` and
 `$FF42` intercept before ordinary cartridge dispatch. The extension at
@@ -440,7 +438,7 @@ sees a write. When open, the Becker status and data registers at `$FF41` and
 The plain SAM path has no MC2 and dispatches its cartridge range ungated.
 
 Most unmapped CoCoVM I/O reads return `$FF`, the chosen open-bus value. The
-closed SCS* gate's `$00` is deliberately different. The GIME timer and video
+closed `SCS*` gate's `$00` is deliberately different. The GIME timer and video
 register range returns zero because those registers are modeled as write-only;
 reserved writes are ignored. `$FF86`, the VHD select register, also reads open
 bus even though writes select a virtual unit.
@@ -480,7 +478,7 @@ pub(super) fn io_read(&mut self, addr: u16) -> u8 {
     }
 }
 ```
-*Listing 7-5. The CoCo 3 I/O read decoder preserves mirrors, gates, masked registers, and open bus (crates/coco-core/src/bus/io.rs, lines 86–119).*
+*Listing 7-5. The CoCo 3 I/O read decoder preserves mirrors, gates, masked registers, and open bus (`crates/coco-core/src/bus/io.rs`, lines 86–119).*
 
 ## One Branch into Two Buses
 
@@ -490,7 +488,7 @@ Instead, every CPU read makes one machine-variant comparison and enters either
 the SAM path or the CoCo 3 path. Within the CoCo 3 path, checks run from the
 most exceptional range to the most general.
 
-![The ordered decisions made by SystemBus read](images/fig-07-05-systembus-read.svg)
+![The ordered decisions made by `SystemBus::read`.](images/fig-07-05-systembus-read.svg)
 *Figure 7-5. The ordered decisions made by `SystemBus::read`.*
 
 The order is hardwired ROM, enabled I/O, visible ROM, then translated RAM. If
@@ -525,7 +523,7 @@ fn read(&mut self, addr: u16) -> u8 {
     self.ram[p]
 }
 ```
-*Listing 7-6. A read branches once by machine variant, then applies the CoCo 3 overlays in priority order (crates/coco-core/src/bus.rs, lines 300–323).*
+*Listing 7-6. A read branches once by machine variant, then applies the CoCo 3 overlays in priority order (`crates/coco-core/src/bus.rs`, lines 300–323).*
 
 Writes use a related but deliberately different sequence. They branch to
 `sam_write` for the early machines, discard writes to `$FFE0` and above, route
@@ -584,7 +582,7 @@ TY change can reveal it.
 
 Finally read `$FF42`, the Becker data address. On a CoCo 3, `$FFE0` hardwired
 ROM does not match, but enabled I/O does. The I/O match sends `$FF42` to the
-SCS* helper. With MC2 clear the helper returns `$00` immediately, so neither
+`SCS*` helper. With MC2 clear the helper returns `$00` immediately, so neither
 the Becker port nor a cartridge sees the transaction. With MC2 set, the Becker
 intercept gets first refusal; if enabled, its data register answers ahead of
 the cartridge. On a CoCo 1 or 2 there is no MC2 gate: the SAM I/O sub-decoder
@@ -615,7 +613,7 @@ truncation from mirroring: `$1000` reads `$FF` and ignores a write.
 `crates/coco-core/tests/bus_map.rs` uses a synthetic ROM whose bytes reveal
 their offsets. Tests show that `$8000` starts at ROM offset zero, `$FF90` is an
 I/O register rather than ROM, and `$FFE0`–`$FFFF` stays internal under external
-ROM and all-RAM selections. Separate cases exercise the MC=%00, %10, and %11
+ROM and all-RAM selections. Separate cases exercise the MC=`%00`, `%10`, and `%11`
 combinations, the MC3 page, write-through beneath ROM, and the closed MC2 gate.
 Translation tests prove the disabled `$70000` window, 128K masking, both tasks,
 and a chosen 8K block. The MMU readback test writes `$FF`, inspects the stored
@@ -655,5 +653,5 @@ and why `$FFFE` remains dependable while almost everything below it moves. The
 address bus supplies sixteen bits. The surrounding glue supplies the context.
 
 Memory is only half of a bus transaction. Each access also consumes processor
-cycles while video and peripherals advance. [Chapter 8, *Keeping Time*](ch08-keeping-time.md)
+cycles while video and peripherals advance. [Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md)
 follows those cycles through scanlines, timers, and interrupts.
