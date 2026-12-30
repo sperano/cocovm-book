@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 196" width="800" height="196" font-family="Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" fill="#202124">
+  <title>The Color Computer in Radio Shack catalogs, 1980–1991</title>
+  <rect width="800" height="196" fill="white"/>
+  <path d="M90 95H706" stroke="#5F6368" stroke-width="2"/>
+  <g fill="#5F6368">
+    <circle cx="90" cy="95" r="6"/>
+    <circle cx="258" cy="95" r="6"/>
+    <circle cx="426" cy="95" r="6"/>
+    <circle cx="650" cy="95" r="6"/>
+    <circle cx="706" cy="95" r="6"/>
+  </g>
+  <g stroke="#5F6368">
+    <rect x="8" y="11" width="164" height="64" rx="8" fill="#E8F0FE"/>
+    <rect x="176" y="115" width="164" height="64" rx="8" fill="#E8F0FE"/>
+    <rect x="344" y="11" width="164" height="64" rx="8" fill="#E6F4EA"/>
+    <rect x="540" y="115" width="220" height="64" rx="8" fill="#F1F3F4"/>
+    <rect x="620" y="11" width="172" height="64" rx="8" fill="#FFF4E5"/>
+    <path d="M90 75V95 M258 95V115 M426 75V95 M650 95V115 M706 75V95"/>
+  </g>
+  <g font-weight="bold">
+    <text x="90" y="37">1980</text>
+    <text x="258" y="141">1983</text>
+    <text x="426" y="37">1986</text>
+    <text x="650" y="141">1990</text>
+    <text x="706" y="37">1991</text>
+  </g>
+  <text x="90" y="59">CoCo 1</text>
+  <text x="258" y="163">CoCo 2</text>
+  <text x="426" y="59">CoCo 3</text>
+  <text x="650" y="163">Tandy drops the line</text>
+  <text x="706" y="59">Last catalog listing</text>
+</svg>

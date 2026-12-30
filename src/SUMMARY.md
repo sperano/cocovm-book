@@ -4,7 +4,7 @@
 
 # Part I: Orientation
 
-- [Meet the Color Computer]()
+- [Meet the Color Computer](ch01-meet-the-color-computer.md)
 - [A Tour of CoCoVM]()
 - [The Shape of an Emulator](ch03-the-shape-of-an-emulator.md)
 
@@ -60,5 +60,5 @@
 [Appendix B. MC6809 Opcode Map and Cycle Table](appendix-b-mc6809-opcodes.md)
 [Appendix C. Machine Definition File Reference](appendix-c-machine-definition.md)
 [Appendix D. MCP Tool Reference](appendix-d-mcp-tools.md)
-[Appendix E. Further Reading]()
+[Appendix E. Further Reading](appendix-e-further-reading.md)
 [Glossary]()
