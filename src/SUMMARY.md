@@ -5,7 +5,7 @@
 # Part I: Orientation
 
 - [Meet the Color Computer](ch01-meet-the-color-computer.md)
-- [A Tour of CoCoVM]()
+- [A Tour of CoCoVM](ch02-a-tour-of-cocovm.md)
 - [The Shape of an Emulator](ch03-the-shape-of-an-emulator.md)
 
 # Part II: The Processor
