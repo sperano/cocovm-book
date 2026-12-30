@@ -7,17 +7,15 @@ perfectly agreeing mistakes. A booting ROM is stronger evidence, but even that
 can leave whole devices untouched and tolerate errors until a particular game
 or cartridge reaches them.
 
-The difficult part of emulation is therefore not writing assertions. It is
-building a chain of evidence whose links fail in different ways. CoCoVM uses
-focused tests to state local contracts, real ROMs to exercise the assembled
-machine, hostile payloads to challenge assumptions, and instruction traces to
-compare long executions with another emulator. Measurements and documented
-hardware tests settle disputes that prose cannot.
+Try to find two checks that can fail for different reasons. A boot test
+can tell you whether the ROM reaches BASIC. A comparison with a trace
+from another emulator can show you where the two processors first
+disagree along the way. If the disputed number is a timer period, a
+measurement on a real CoCo may settle it.
 
-This chapter turns that practice into a method you can reuse. By the end, you
-will be able to choose the right authority for a hardware claim, decide at
-which layer a regression belongs, and record the behaviors that the available
-evidence still cannot settle.
+When you find a disagreement, you'll need to decide which source to
+trust, where to put the regression test, and how to mark a question that
+the available evidence still can't settle.
 
 ## Evidence Has a Provenance
 
@@ -153,7 +151,7 @@ fn rom_paints_signon_banner_and_prompt() {
     assert!(screen_row(&mut m, 2).contains("MICROSOFT"));
 }
 ```
-*Listing 25-1. A boot test waits in emulated fields and decodes the text page directly (crates/coco-core/tests/alive.rs, lines 31–66, excerpted).*
+*Listing 25-1. A boot test waits in emulated fields and decodes the text page directly (`crates/coco-core/tests/alive.rs`, lines 31–66, excerpted).*
 
 The stopping condition matters. A fixed 400-field run followed by an assertion
 would work, but it would spend unnecessary time after a fast boot. Waiting for
@@ -194,7 +192,7 @@ pub(crate) fn ensure_present(path: &Path) {
     });
 }
 ```
-*Listing 25-2. Optional test assets fail softly without turning every test into another download attempt (crates/test-assets/src/fetch.rs, lines 28–41).*
+*Listing 25-2. Optional test assets fail softly without turning every test into another download attempt (`crates/test-assets/src/fetch.rs`, lines 28–41).*
 
 Skipping is appropriate only when the asset is explicitly optional. A test
 must not turn a product failure into a skip. The distinction is visible in the
@@ -236,7 +234,7 @@ pub(super) fn click<S: 'static>(harness: &mut egui_kittest::Harness<'static, S>,
     harness.step();
 }
 ```
-*Listing 25-3. The UI harness gives hover, click, and window creation their real frame boundaries (crates/coco-egui/src/ui_tests/harness.rs, lines 91–106).*
+*Listing 25-3. The UI harness gives hover, click, and window creation their real frame boundaries (`crates/coco-egui/src/ui_tests/harness.rs`, lines 91–106).*
 
 This is more than test ceremony. Queries by accessible label exercise the
 interface exposed to assistive technology. A dialog test can type into a field,
@@ -290,7 +288,7 @@ fn navigate<'a>(root: &'a mut Value, path: &[&str]) -> &'a mut Value {
     cursor
 }
 ```
-*Listing 25-4. Hostile snapshot tests mutate a valid serialized tree at a named field (crates/coco-core/tests/snapshot_engine/hostile_payload.rs, lines 50–72).*
+*Listing 25-4. Hostile snapshot tests mutate a valid serialized tree at a named field (`crates/coco-core/tests/snapshot_engine/hostile_payload.rs`, lines 50–72).*
 
 The mutation helper is allowed to panic because a missing key means the test
 fixture no longer describes the schema it claims to test. The production
@@ -335,7 +333,7 @@ them and stops treating the cascade as a thousand independent bugs. Interrupts
 need controlled comparison windows because two otherwise matching machines
 can enter an asynchronous handler at slightly different points.
 
-This extends the method from [Chapter 6](ch06-trusting-the-cpu.md). There, the
+This extends the method from [Chapter 6, *Trusting the CPU*](ch06-trusting-the-cpu.md). There, the
 trace challenges the MC6809 core. At the whole-machine level, it also challenges
 memory maps, device registers, cartridge signals, and interrupt plumbing. A
 game that fades to black can run hundreds of thousands of matching instructions
@@ -436,9 +434,9 @@ keeps them wired into the system.
 
 ### HALT Released One Instruction Too Early
 
-An FD-502 read can hold HALT* while the WD1773 prepares the next byte, then
+An FD-502 read can hold `HALT*` while the WD1773 prepares the next byte, then
 signal completion with NMI. CoCoVM once acknowledged the pending NMI as soon as
-HALT* released. On an MC6809, interrupt recognition occurs at an instruction
+`HALT*` released. On an MC6809, interrupt recognition occurs at an instruction
 boundary: the released `STB ,X+` must execute before the completion NMI. Taking
 NMI first dropped the last byte of each 256-byte sector, leaving `$00` in
 memory.
@@ -454,19 +452,12 @@ decides the result.
 
 ## A Verdict with Boundaries
 
-Verification is not a ceremony performed after the emulator is written. It is
-how the model is written. Local tests state contracts. Boot tests ask real
-software to use the assembled machine. Headless UI tests advance the same
-frame state as a native window. Hostile inputs challenge invariants at trust
-boundaries. Trace diffs locate the first disagreement. Hardware measurements
-settle the cases that documents and other implementations leave ambiguous.
+Go back to the green test run at the start of the chapter. Did the disk
+test load and compare all 600 bytes, or did it report a missing ROM and
+return? A glance at the result alone won't tell you. Check the assets and
+the skip messages before you say which hardware paths the run exercised.
 
-The green test run now means something more precise than “the code works.” It
-means the checked contracts still hold, the available assets still boot, and
-the recorded edge cases still fail safely. The known-gaps register states what
-that verdict excludes. That boundary is part of the result.
-
-Chapter 26, *Performance*, applies the same discipline to speed. A fast emulator
-is not one that felt responsive during development; it is one measured under
-named workloads, with output checked so an optimization cannot win by doing
-less work.
+[Chapter 26, *Performance*](ch26-performance.md) applies the same discipline to speed. Suppose you
+can save ten milliseconds by skipping a redraw. What will the person at
+the keyboard see, and which measurement will tell you whether those ten
+milliseconds made a difference?

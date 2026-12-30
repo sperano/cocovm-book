@@ -1,8 +1,8 @@
 # Save States
 
-Press a quick-save chord while a game is in motion, make a disastrous turn, and load the state again. The picture returns, the processor resumes between the same two instructions, and the next interrupt arrives on the same scanline. That last detail is the difficult one. A useful save state is not a bag of RAM plus the visible CPU registers. It is a continuation of every state machine that can affect what happens next.
+Press the quick-save keys while a game is in motion, make a disastrous turn, and load the state again. The picture returns, the processor resumes between the same two instructions, and the next interrupt arrives on the same scanline. That last detail is the difficult one. The timer that will raise the interrupt has a count of its own, and part of the current scanline has already elapsed.
 
-CoCoVM stores that continuation in a `.ccstate` file. The file must be complete enough to resume in lockstep, yet it must not become a parcel containing copyrighted ROMs, multi-gigabyte media images, or host resources that make sense only in the process that created it. It must also survive being opened as untrusted input. By the end of this chapter, you will be able to account for both halves of that contract: what crosses the snapshot boundary, what is rebuilt around it, and why restore is a pipeline rather than a single deserialize call.
+CoCoVM has to fit that moment into a `.ccstate` file. Suppose you have a disk mounted and the controller is halfway through moving a sector. Which bytes should the file contain? Follow a save and restore through the core and desktop application, and you'll see why the answer depends on where the bytes are when you press **Save**.
 
 ## A Machine, Minus Its Surroundings
 
@@ -24,21 +24,28 @@ The ROM boundary is explicit in `SystemBus`. RAM uses CBOR's native byte-string 
 ```rust,ignore
 #[derive(Serialize, Deserialize)]
 pub struct SystemBus {
-    /// Which machine this bus decodes addresses for. ...
+    /// Which machine this bus decodes addresses for. `Bus::read`/`Bus::write`
+    /// branch on this once, up front, into two independent concrete decode
+    /// paths (GIME vs plain SAM) rather than a trait object. Skipped: a copy
+    /// of `MachineConfig::variant`, re-derived by `snapshot::restore` so a
+    /// payload can't carry two disagreeing variants.
     #[serde(skip, default = "variant_placeholder")]
     pub variant: MachineVariant,
-    /// CBOR-native bytes ... the single biggest snapshot payload, up to 2 MB.
+    /// CBOR-native bytes (`#[serde(with = "serde_bytes")]`) — the single
+    /// biggest snapshot payload, up to 2 MB.
     #[serde(with = "serde_bytes")]
     pub ram: Box<[u8]>,
     /// Skipped: COPYRIGHTED ROM bytes never travel through a snapshot;
     /// re-injected on restore through [`SystemBus::reattach_rom`].
+    /// Deserializes to an empty `Box<[u8]>`
+    /// (every read against it falls through to `OPEN_BUS` until reattached).
     #[serde(skip)]
     pub rom: Box<[u8]>,
     pub gime: GIME,
     // ...
 }
 ```
-*Listing 22-1. RAM, ROM, and machine identity take three different serialization paths (crates/coco-core/src/bus.rs, lines 43–62, excerpted).*
+*Listing 22-1. RAM, ROM, and machine identity take three different serialization paths (`crates/coco-core/src/bus.rs`, lines 43–62 and 119, excerpted).*
 
 This is why a `.ccstate` file is not a self-contained archival image. Moving it to another computer also requires the ROMs and media named by its references. The file is a checkpoint of a session, not a software-distribution format.
 
@@ -46,7 +53,7 @@ This is why a `.ccstate` file is not a self-contained archival image. Moving it 
 
 A saved tree needs framing before a decoder can interpret it. CoCoVM's container begins with seven ASCII bytes, `CCSTATE`. Byte 7 is the container version. Bytes 8 through 11 hold a little-endian 32-bit schema version. Everything from byte 12 onward is a gzip stream whose uncompressed contents are CBOR.
 
-![A ccstate file begins with magic, a one-byte container version, and a four-byte schema version, followed by gzip-compressed CBOR.](images/fig-22-01-container-layout.svg)
+![A `.ccstate` file separates container framing from the serialized machine schema.](images/fig-22-01-container-layout.svg)
 *Figure 22-1. A `.ccstate` file separates container framing from the serialized machine schema.*
 
 ![The snapshot carries the owned emulation tree and media references; restore reattaches files, host resources, and derived buffers around it.](images/fig-22-02-snapshot-boundary.svg)
@@ -74,7 +81,7 @@ out.extend_from_slice(&SCHEMA_VERSION.to_le_bytes());
 out.extend_from_slice(&compressed);
 Ok(out)
 ```
-*Listing 22-2. Saving wraps the serialized payload in gzip and an independently versioned header (crates/coco-core/src/snapshot/codec.rs, lines 46–61, excerpted).*
+*Listing 22-2. Saving wraps the serialized payload in gzip and an independently versioned header (`crates/coco-core/src/snapshot/codec.rs`, lines 46–61, excerpted).*
 
 CBOR is binary, but serde's derived structs still encode maps with field names. That makes the payload less compact than a positional format and much easier to inspect and mutate in tests. Gzip removes much of the repeated-name cost and compresses long regions of similar RAM.
 
@@ -115,7 +122,7 @@ pub(super) struct SnapshotPayloadRef<'a> {
     pub(super) machine: &'a Machine,
 }
 ```
-*Listing 22-3. The owned decode type has a borrowing serialization twin (crates/coco-core/src/snapshot/payload.rs, lines 14–30).*
+*Listing 22-3. The owned decode type has a borrowing serialization twin (`crates/coco-core/src/snapshot/payload.rs`, lines 14–30).*
 
 The field names and layout match, so the wire representation is the same. The borrowing twin avoids cloning as much as 2 MB of RAM and the rest of the device tree merely to hand ownership to the encoder. This small type is preferable to adding clone pressure throughout the core.
 
@@ -145,7 +152,7 @@ Media references also keep copyrighted bytes out of a state file, but that rule 
 
 Serde decoding creates a tree, not a safe running machine. CoCoVM turns that tree into a VM through ordered steps, shown in Figure 22-3.
 
-![Restore derives identity, validates shape, resolves and reattaches media, validates dependent transfers, rebuilds skipped state, and finally rebinds frontend resources.](images/fig-22-03-restore-pipeline.svg)
+![Restore validates independent structure before attaching media, then validates state whose bounds depend on that media.](images/fig-22-03-restore-pipeline.svg)
 *Figure 22-3. Restore validates independent structure before attaching media, then validates state whose bounds depend on that media.*
 
 The core sequence is compact enough to read as a checklist:
@@ -186,7 +193,7 @@ machine.after_restore();
 let notes = standing_notes(&mut machine);
 Ok(RestoredMachine { machine, notes })
 ```
-*Listing 22-4. The core restores identity, shape, media, dependent invariants, and derived state in that order (crates/coco-core/src/snapshot/restore.rs, lines 24–57, excerpted).*
+*Listing 22-4. The core restores identity, shape, media, dependent invariants, and derived state in that order (`crates/coco-core/src/snapshot/restore.rs`, lines 24–57, excerpted).*
 
 Identity comes first so no later check observes serde's placeholder CoCo 3 variant. Shape validation then checks the machine configuration, exact RAM length for the selected memory size, cartridge topology, and scheduler bounds. A Multi-Pak nested inside another Multi-Pak is not real hardware. A CoCo Max input module cannot occupy a CoCo 3 address window owned by the GIME. Device-specific validators reject impossible indices, cursor positions, timing phases, and caps.
 
@@ -226,7 +233,7 @@ fn gunzip(bytes: &[u8]) -> Result<Vec<u8>, SnapshotError> {
     Ok(out)
 }
 ```
-*Listing 22-5. Bounded inflation and a one-byte probe distinguish an exact-size payload from a decompression bomb (crates/coco-core/src/snapshot/codec.rs, lines 99–118).*
+*Listing 22-5. Bounded inflation and a one-byte probe distinguish an exact-size payload from a decompression bomb (`crates/coco-core/src/snapshot/codec.rs`, lines 99–118).*
 
 Save has defensive refusals too. A `Cart::Custom` is a test double with no serializable hardware shape, so saving returns `CustomCartNotSnapshotable`. DriveWire host work must be idle; otherwise a snapshot could capture guest-visible protocol state while dropping the pending host operation that completes it. The frontend performs the busy check before flushing and the core repeats it at the serialization boundary.
 
@@ -240,9 +247,9 @@ No test proves every future device field is present. The lockstep test instead g
 
 The same container supports three user-facing workflows, but they do not all use the word *snapshot* in the same sense.
 
-Suspend is the durable lifecycle checkpoint described in [Chapter 21](ch21-the-virtual-machine-manager.md). The manager first writes a thumbnail of the current presented frame, then creates the machine's artifact directory and saves `suspended.ccstate`. Only after that succeeds does it suspend the DriveWire host, pause the live VM, mark the entry Suspended, and fold runtime into the definition. A failed state write leaves the machine Running. On a cold resume, the manager launches a fresh VM and restores the checkpoint; it deletes the file only after restore succeeds.
+Suspend is the durable lifecycle checkpoint described in [Chapter 21, *The Virtual Machine Manager*](ch21-the-virtual-machine-manager.md). The manager first writes a thumbnail of the current presented frame, then creates the machine's artifact directory and saves `suspended.ccstate`. Only after that succeeds does it suspend the DriveWire host, pause the live VM, mark the entry Suspended, and fold runtime into the definition. A failed state write leaves the machine Running. On a cold resume, the manager launches a fresh VM and restores the checkpoint; it deletes the file only after restore succeeds.
 
-Quick states use five fixed files, `slot-1.ccstate` through `slot-5.ccstate`, shared across VM windows. The State selector probes file metadata each frame, so a save made in another window appears without a cache. Selecting a row only chooses a target. **Save** replaces that slot; **Load** replaces the current machine state. By default, the platform command modifier plus 1 through 5 loads, and command+Shift plus the same digit saves. The bindings are configurable and consumed before host input reaches the CoCo keyboard, as [Chapter 20](ch20-the-frontend.md) explains.
+Quick states use five fixed files, `slot-1.ccstate` through `slot-5.ccstate`, shared across VM windows. The State selector probes file metadata each frame, so a save made in another window appears without a cache. Selecting a row only chooses a target. **Save** replaces that slot; **Load** replaces the current machine state. By default, the platform command modifier plus 1 through 5 loads, and command+Shift plus the same digit saves. The bindings are configurable and consumed before host input reaches the CoCo keyboard, as [Chapter 20, *The Frontend: Windows, Frames, and Real Time*](ch20-the-frontend.md) explains.
 
 `TODO(screenshot): Capture a running VM window with the State selector open, showing all five slots with a mix of Empty and saved timestamps, the “Shared across VM windows” note, and the Save to File… and Load from File… entries.`
 
@@ -252,12 +259,10 @@ A quick state saved on another CoCo variant does not silently transform the wind
 
 Save and load controls are disabled while a machine is Suspended because changing the live VM would make it disagree with its frozen lifecycle checkpoint. A debugger pause is different and does not disable them. Named **Save to File…** and **Load from File…** actions use the same engine without changing which quick slot the toolbar targets.
 
-Templates are adjacent but separate. **Save as Template** operates only on a Powered Off machine. Its code calls the copied `MachineDef` a snapshot, but it writes TOML configuration and copies owned media; it does not write a `.ccstate` or preserve CPU and device state. It resets statistics and omits suspended checkpoints, thumbnails, and print jobs. A Running or Suspended machine is refused because its attached media may still differ from the host files. The distinction from Chapter 21 now has a mechanical explanation: a save state continues one session, while a template starts another machine.
+Try **Save as Template** on a Powered Off machine. The code calls the copy of `MachineDef` a snapshot, too. The manager writes TOML and copies owned media, resets the statistics, and leaves out checkpoints, thumbnails, and print jobs. It refuses the command on a Running or Suspended machine because its attached media may still differ from the host files. A template gives another machine a starting configuration. A save state lets you continue one session.
 
 ## Continuing at the Same Instant
 
-A convincing restore is built from exclusions as much as inclusions. CoCoVM serializes the owned emulation tree, carries media identity instead of media content, and leaves host resources and derived buffers to explicit repair. The header lets it refuse an unknown format before doing expensive work. The restore pipeline establishes identity and invariants before the machine can execute. Mutation tests then make sure a corrupt continuation becomes an error rather than a new route to a panic.
+Load the quick state you saved before the turn went wrong. You can restore it in the same window, in another window, or after quitting and restarting CoCoVM. With the same ROMs and media, the guest still has the same next instruction to execute. The next interrupt is due on the same scanline.
 
-That machinery is why a toolbar chord can appear instantaneous. Beneath it, a running tree becomes a versioned, bounded document and then becomes a running tree again, surrounded by newly opened files and newly bound host services. The next instruction sees the same machine, even though the process around it has been reconstructed.
-
-Once a machine can be stopped and resumed at an exact instruction boundary, it becomes possible to inspect that boundary deliberately. Chapter 23, *The Debugger*, uses the same separation between core state and frontend tools to pause execution, disassemble memory, set breakpoints, and explain what the machine is doing before it takes the next step.
+How would you catch the instruction that reads the joystick as you approach the turn again? [Chapter 23, *The Debugger*](ch23-the-debugger.md) uses the same separation between core state and frontend tools to pause execution, disassemble memory, set breakpoints, and explain what the machine is doing before it takes the next step.

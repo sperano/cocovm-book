@@ -9,6 +9,9 @@ The manager reads `machines/<slug>.toml` under the configuration directory.
 The *slug* is the filename stem. For the two directory roots and the life
 of a saved machine, see [Chapter 21, *The Virtual Machine Manager*](ch21-the-virtual-machine-manager.md).
 
+To return to the instruction where you left off, see
+[Chapter 22, *Save States*](ch22-save-states.md). The definition here describes what to build at power-on.
+
 ## A complete definition
 
 Suppose you want to boot Disk BASIC, keep a work disk in drive 0, and

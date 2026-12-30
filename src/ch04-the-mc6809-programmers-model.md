@@ -32,9 +32,9 @@ storage: loading D changes A and B, and changing B changes the low half of D.
 That arrangement gives 8-bit code compact arithmetic while allowing operations
 such as `LDD`, `STD`, `ADDD`, `SUBD`, and `MUL` to work on a 16-bit value.
 
-X and Y are 16-bit index registers. Indexed addressing can add a constant, an
-accumulator, or the program counter to either one. U and S are also 16-bit
-registers, but convention gives them stack roles. S is the system or hardware
+X and Y are 16-bit index registers. Indexed addressing can add a constant
+or an accumulator to either one. PC-relative forms use PC as the base.
+U and S are also 16-bit registers, but convention gives them stack roles. S is the system or hardware
 stack used by subroutines and interrupts. U is the user stack and is available
 to an operating system, language runtime, or application. The instruction set
 treats X, Y, U, and S as the four choices in the indexed-addressing register
@@ -82,7 +82,7 @@ pub mod cc {
     pub const ENTIRE: u8 = 0x80;
 }
 ```
-*Listing 4-1. Named condition-code masks (crates/mc6809/src/lib.rs, lines 51–61).*
+*Listing 4-1. Named condition-code masks (`crates/mc6809/src/lib.rs`, lines 51–61).*
 
 C is the carry or borrow bit. Unsigned comparisons use it with Z: `BHI` takes a
 branch when both C and Z are clear, while `BLS` takes one when either is set. V
@@ -195,7 +195,7 @@ fn ea_indexed_full(&mut self, bus: &mut impl Bus, pb: u8) -> (u16, u32) {
     (ea, extra)
 }
 ```
-*Listing 4-2. Selecting an indexed-postbyte layout and applying indirection (crates/mc6809/src/addressing.rs, lines 50–90).*
+*Listing 4-2. Selecting an indexed-postbyte layout and applying indirection (`crates/mc6809/src/addressing.rs`, lines 50–90).*
 
 The submode function handles pre- and post-update carefully. `,X+` uses the old
 X as the address and then increments it; `,-X` decrements first. PC-relative
@@ -275,8 +275,8 @@ base plus one cycle per transferred byte. The mask therefore describes both
 the layout and a variable timing cost.
 
 `TFR` and `EXG` use a different postbyte. Its high nibble names the source or
-first register; its low nibble names the destination or second. Codes 0 through
-5 select the 16-bit D, X, Y, U, S, and PC registers. Codes 8 through B select
+first register; its low nibble names the destination or second. Codes `$0` through
+`$5` select the 16-bit D, X, Y, U, S, and PC registers. Codes `$8` through `$B` select
 the 8-bit A, B, CC, and DP registers.
 
 Same-width transfers are unsurprising. Mixed widths expose actual MC6809 rules
@@ -361,7 +361,7 @@ fn enter_interrupt(
     self.state = State::Running;
 }
 ```
-*Listing 4-3. Full versus fast interrupt entry, with CWAI's already-stacked frame (crates/mc6809/src/lib.rs, lines 288–313).*
+*Listing 4-3. Full versus fast interrupt entry, with CWAI's already-stacked frame (`crates/mc6809/src/lib.rs`, lines 288–313).*
 
 The check for `State::Waiting` is the CWAI rule in code: skip the second push.
 The `entire` argument chooses both E and the mask passed to the shared stack
@@ -390,7 +390,7 @@ sources become visible between instructions. A CPU that computes the right A
 but returns the wrong cycle count eventually presents the wrong machine to the
 ROM.
 
-A cycle table is read as a base plus qualifications. Select the opcode and
+Open [Appendix B, *MC6809 Opcode Map and Cycle Table*](appendix-b-mc6809-opcodes.md). Select the opcode and
 addressing mode, then add indexed-postbyte cost or the number of stack bytes as
 specified. Also note conditional timing such as a taken long branch. CoCoVM
 keeps these decisions beside execution instead of deriving them afterward,
@@ -398,7 +398,7 @@ because the executed path already knows which form was used.
 
 ## Forty Instructions from Reset
 
-The pinned CoCo 3 ROM's reset vector contains `$8C1B`. CoCoVM's disassembler
+The reset vector in the CoCo 3 ROM used by the tests contains `$8C1B`. CoCoVM's disassembler
 test checks that vector, decodes the opening sequence, and advances by each
 decoded instruction length so a bad length cannot silently move the next decode
 into an operand.
@@ -412,12 +412,12 @@ let expected: &[(u16, &str, &str, u8)] = &[
     (0x8C25, "JMP", "$C000", 3),
     // ...
 ```
-*Listing 4-4. The first five instructions at the CoCo 3 reset entry (crates/mc6809/tests/disasm/rom_and_scan.rs, lines 50–55).*
+*Listing 4-4. The first five instructions at the CoCo 3 reset entry (`crates/mc6809/tests/disasm/rom_and_scan.rs`, lines 50–55).*
 
 Reset has already set I and F. `ORCC #$50` sets those same two mask bits
 explicitly, documenting the firmware's intent. `LDA #$0A` demonstrates an
 8-bit immediate load. `STA $FF90` is the first I/O write: it writes GIME INIT0,
-the configuration register whose meaning is developed in later chapters. The
+the configuration register that selects the ROM map. The
 store uses an extended address and updates N, Z, and V as a store instruction
 requires. `CLR $FFDE` touches a SAM/GIME control address and leaves Z set. The
 jump then continues at `$C000`.
@@ -453,15 +453,15 @@ test anchors those isolated rules to code the CoCo 3 actually boots.
 There is no per-instruction JSON conformance suite for the MC6809 comparable to
 ones available for some other processors. CoCoVM's design therefore calls for
 the self-checking `cputest` program and trace comparison against XRoar or MAME,
-as revisited in Chapter 6, *Trusting the CPU*. The
+as revisited in [Chapter 6, *Trusting the CPU*](ch06-trusting-the-cpu.md). The
 documented user-mode instruction set is implemented; reserved indexed encodings
 and illegal opcodes remain places where emulator policy must not be mistaken for
 a verified statement about silicon.
 
 The programmer's model now turns the reset trace from a stream of bytes into a
-sequence of state changes. Registers hold the working state, CC explains every
-branch, addressing modes turn operands into locations, stacks preserve context,
-vectors redirect execution, and cycles keep the CPU synchronized with the
-machine. The next chapter uses this contract from the other side: it builds the
+sequence of state changes. Registers hold the working state, CC tells you whether
+to take a conditional branch, and addressing modes turn operands into locations.
+Stacks preserve context, vectors redirect execution, and cycles keep the CPU synchronized with the
+machine. [Chapter 5, *Building the CPU Core*](ch05-building-the-cpu-core.md) uses this contract from the other side: it builds the
 fetch, decode, effective-address, ALU, and dispatch machinery that makes each of
 those promises true.

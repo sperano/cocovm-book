@@ -4,7 +4,7 @@ A stock Color BASIC screen looks uncomplicated: 32 characters across, 16 down, b
 
 That last result is the useful surprise. The CoCo 1 and CoCo 2 do not have one device called “video.” The MC6847 Video Display Generator decides what a byte means and when it wants another. The MC6883 Synchronous Address Multiplexer, or SAM, decides which RAM byte answers each request. PIA1 supplies the VDG's mode and palette-select lines. A faithful emulator must keep those decisions separate, because software can program them separately.
 
-By the end of this chapter, you can decode a text or semigraphics byte, relate Color BASIC's `PMODE` numbers to the VDG's graphics modes, follow a screen address through the SAM counter, and explain how CoCoVM turns the result into its 640 by 240 canonical canvas. You can also recognize the model's boundaries: some exotic semigraphics modes are absent, one MC6847T1 attribute is unmodeled, and CoCo 1/2 scanout currently observes a field-end snapshot rather than live RAM.
+You can work backward from that broken picture. Count the bytes the VDG requests on one scanline, then follow the addresses the SAM supplies. If the two halves of the line match, the bitmap in RAM may be fine. The fault may lie in how the two chips read it.
 
 ## One Active Rectangle, Several Interpretations
 
@@ -41,7 +41,7 @@ let lowercase_capable = matches!(generator, AlphaGenerator::MC6847T1 | AlphaGene
 let true_lowercase =
     lowercase_capable && !inverse && ff22 & VDG_GM0_INTEXT != 0 && glyph_code < 0x20;
 ```
-*Listing 10-1. The low six bits form the character code, while chip variant, inverse, and GM0 decide whether the lowercase font range applies (crates/coco-core/src/video/text.rs, lines 45–52 and 115–119, excerpted).*
+*Listing 10-1. The low six bits form the character code, while chip variant, inverse, and GM0 decide whether the lowercase font range applies (`crates/coco-core/src/video/text.rs`, lines 45–52 and 115–119, excerpted).*
 
 The original MC6847 has 64 internal glyphs. It has uppercase letters, digits, punctuation, and symbols, but no lowercase alphabet. A later CoCo 2B can carry the MC6847T1. On that chip, PIA1 port B bit 4 acts as GM0 in text mode. With GM0 set, inverse clear, and a code below `$20`, the T1 selects one of 32 extra glyphs. Those positions contain lowercase letters and a few symbols. The renderer also swaps foreground and background for this true-lowercase form, following the character map used by the reference implementation.
 
@@ -75,7 +75,7 @@ let (color_index, pattern, row_height) = if sg6 {
     )
 };
 ```
-*Listing 10-2. The original MC6847 selects SG6 when INT/EXT is high; the MC6847T1 and GIME decode the same byte as SG4 (crates/coco-core/src/video/text.rs, lines 79–93).*
+*Listing 10-2. The original MC6847 selects SG6 when INT/EXT is high; the MC6847T1 and GIME decode the same byte as SG4 (`crates/coco-core/src/video/text.rs`, lines 79–93).*
 
 That chip check is intentional. The original MC6847 provides SG6 when its INT/EXT line is high. The MC6847T1 and the GIME omit SG6, so CoCoVM falls back to SG4 for the same byte. Tests place a diagnostic byte in the first cell and compare the exact horizontal band: middle-third for the original part, upper half for the T1.
 
@@ -87,12 +87,12 @@ Semigraphics is valuable to software because it keeps the text memory layout. A 
 
 Set A/G, PIA1 port B bit 7, and the VDG treats the stream as packed pixels. GM2–GM0 occupy bits 6–4. They select eight decodes: four *color graphics* modes with two bits per pixel and four *resolution graphics* modes with one bit per pixel. Motorola's names run from CG1 through CG6 and RG1 through RG6, with gaps in the numbering because the suffix describes a family convention rather than a dense index.
 
-Color BASIC exposes only five of those combinations as `PMODE 0` through `PMODE 4`. `PMODE 0` is RG2, `PMODE 1` is CG3, `PMODE 2` is RG3, `PMODE 3` is CG6, and `PMODE 4` is RG6. The lower GM values, CG1 through CG2 and RG1, remain reachable by direct register programming.
+Extended Color BASIC exposes only five of those combinations as `PMODE 0` through `PMODE 4`. `PMODE 0` is RG2, `PMODE 1` is CG3, `PMODE 2` is RG3, `PMODE 3` is CG6, and `PMODE 4` is RG6. The lower GM values, CG1 through CG2 and RG1, remain reachable by direct register programming.
 
 ![The VDG graphics modes differ in logical resolution, packed color depth, and screen storage.](images/fig-10-03-graphics-modes.svg)
 *Figure 10-3. The VDG graphics modes differ in logical resolution, packed color depth, and screen storage.*
 
-| GM2–GM0 | VDG mode | Color BASIC | Logical image | Colors | Bytes per row | Screen bytes |
+| GM2–GM0 | VDG mode | Extended Color BASIC | Logical image | Colors | Bytes per row | Screen bytes |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `%000` | CG1 | — | 64 × 64 | 4 | 16 | 1,024 |
 | `%001` | RG1 | — | 128 × 64 | 2 | 16 | 1,024 |
@@ -117,15 +117,17 @@ let (logical_w, rows, four_colour) = match gm {
 };
 let bpp = if four_colour { 2 } else { 1 };
 ```
-*Listing 10-3. PIA1's three GM bits determine width, row count, and packed color depth independently of the SAM (crates/coco-core/src/video/graphics.rs, lines 74–87, excerpted).*
+*Listing 10-3. PIA1's three GM bits determine width, row count, and packed color depth independently of the SAM (`crates/coco-core/src/video/graphics.rs`, lines 74–87, excerpted).*
 
 Pixels are packed most significant first. A one-bit byte supplies eight pixels; a two-bit byte supplies four. The renderer calculates a horizontal scale from 256 divided by the logical width, then multiplies by the canvas's two-pixel scale. A CG1 pixel therefore covers eight canvas pixels: four VDG dots, each doubled. Vertically, 64-row modes repeat each logical row three times and 96-row modes repeat it twice. The 192-row modes need no repetition.
 
 CSS, PIA1 port B bit 3, does not change geometry. In a two-color mode it selects palette indices 8 and 9 or 10 and 11: black/green or black/buff. In a four-color mode it selects indices 0–3 or 4–7: the green set or the buff set. Graphics borders follow CSS as well.
 
-TODO(screenshot): Capture the same `PMODE 4` bitmap in CoCoVM twice, once with CSS clear for black and green and once with CSS set for black and buff; crop both emulated screens and place them side by side as Figure 10-5.
+TODO(screenshot): Capture the same `PMODE 4` bitmap in CoCoVM twice, once with CSS clear for black and green and once with CSS set for black and buff; crop both emulated screens and place them side by side as Figure 10-4.
 
-The two-color RG6 mode also participates in NTSC artifact color, but that belongs to [Chapter 12, *Through a Television*](ch12-through-a-television.md). This chapter follows the digital samples before composite encoding changes their apparent colors.
+*Figure 10-4. The same `PMODE 4` picture with the two color sets.*
+
+An alternating pattern of black and buff dots can produce blue or orange on an NTSC television. You can follow those dots through the composite decoder in [Chapter 12, *Through a Television: Composite Video, Artifacts, and Presentation*](ch12-through-a-television.md). This chapter follows the digital samples before composite encoding changes their apparent colors.
 
 ## The Other Half of the Mode
 
@@ -135,8 +137,8 @@ Software programs every SAM bit by writing an address. From `$FFC0` through `$FF
 
 The SAM does not receive a convenient byte index from the VDG. It observes only changes of DA0. When the logical request toggles that low address bit, the SAM advances its low nibble. Carries pass through X and Y divider phases selected by V. Horizontal sync clears part of the counter and may generate another carry. Field sync reloads the F-derived base and clears both divider phases.
 
-![The SAM reconstructs video addresses from DA0 transitions, horizontal sync, and V-selected divider phases.](images/fig-10-04-sam-video-counter.svg)
-*Figure 10-4. The SAM reconstructs video addresses from DA0 transitions, horizontal sync, and V-selected divider phases.*
+![The SAM reconstructs video addresses from DA0 transitions, horizontal sync, and V-selected divider phases.](images/fig-10-05-sam-video-counter.svg)
+*Figure 10-5. The SAM reconstructs video addresses from DA0 transitions, horizontal sync, and V-selected divider phases.*
 
 ```rust,ignore
 pub fn sample(&mut self, vdg_address: usize) -> u16 {
@@ -157,7 +159,7 @@ pub fn horizontal_sync(&mut self) {
     }
 }
 ```
-*Listing 10-4. A DA0 edge advances the low counter, while horizontal sync applies the selected clear-and-carry rule (crates/coco-core/src/sam.rs, lines 107–126).*
+*Listing 10-4. A DA0 edge advances the low counter, while horizontal sync applies the selected clear-and-carry rule (`crates/coco-core/src/sam.rs`, lines 107–126).*
 
 The X divisors for V=0 through 7 are 1, 3, 1, 2, 1, 1, 1, 1. The Y divisors are 12, 1, 3, 1, 2, 1, 1, 1. Those short tables encode the row repetition and half-row behavior. When software uses the stock GM/V pairing, the stream is contiguous for every logical row. The eight stock pairings are V=1, 1, 2, 3, 4, 5, 6, and 6 for GM=0 through 7.
 
@@ -170,6 +172,8 @@ Many emulators are tempted to collapse GM and V into one enum called “video mo
 Take RG6, which asks for 32 bytes on each of 192 lines, and pair it with V=3. V=3's horizontal behavior is designed around a different request pattern. After the first 16 addresses, the counter's low half wraps so the second half of the displayed line rereads the first. On the next scanline it reads the next 16-byte half-row twice. The picture is not a conventionally stretched bitmap; it is the direct consequence of two independent counters seeing incompatible rhythms.
 
 TODO(screenshot): Capture CoCoVM displaying an RG6 test pattern with the deliberately mismatched SAM setting V=3, clearly showing each 16-byte half-line repeated, as Figure 10-6.
+
+*Figure 10-6. With the SAM set to V=3, each half of the RG6 line appears twice.*
 
 CoCoVM preserves that effect by sampling all 192 physical scanlines. It asks the decoded VDG mode for the logical request base, passes every request to `SAMVideoAddressStream`, reads the returned physical address, and applies horizontal sync after the line.
 
@@ -191,7 +195,7 @@ for line in 0..video::ACTIVE_H {
     stream.horizontal_sync();
 }
 ```
-*Listing 10-5. CoCoVM resolves each VDG request through the independently configured SAM stream before painting it (crates/coco-core/src/machine/render.rs, lines 362–378).*
+*Listing 10-5. CoCoVM resolves each VDG request through the independently configured SAM stream before painting it (`crates/coco-core/src/machine/render.rs`, lines 363–378).*
 
 This is also where RAM size enters. The SAM masks video addresses to 12, 14, or 16 bits from its memory-size state. Full 4K/16K/32K/64K memory decoding is a known gap elsewhere in the SAM model, but the video read uses the implemented mask rather than a flat unchecked index.
 
@@ -213,8 +217,6 @@ Pixel-exact text requires the actual character shapes, not a modern font that lo
 
 The tables come from MAME: `vdg_fontdata8x12`, `vdg_t1_fontdata8x12`, and the GIME `lowres_font`. They are BSD-3-Clause material credited to Nathan Woods. CoCoVM's `NOTICE.md` names the source files, copyright, and license. The fixed MC6847 palette and artifact decoder carry the same kind of provenance. Keeping that record beside the code matters twice: it permits redistribution, and it tells a future maintainer which “almost identical” glyph table is actually authoritative for this model.
 
-The chapter does not reproduce a ROM dump or a manual scan. It describes the tables and quotes only the emulator code needed to explain their selection. That follows the project's boundary between verifiable implementation and copyrighted machine material.
-
 ## Pixel Probes and Address Sequences
 
 The verification suite works at two layers. `crates/coco-core/tests/sam_video_stream.rs` treats the SAM stream as a deterministic sequence generator. It proves that repeated DA0 levels do not advance, numeric skips do not make the counter catch up, field reset restores the base and divider phases, V=1 and V=2 repeat rows at their expected cadence, V=7 ignores horizontal sync, and all eight stock GM/V pairings produce contiguous logical rows.
@@ -225,6 +227,6 @@ The files under `crates/coco-core/tests/render_coco12/` probe colors, borders, f
 
 These tests support narrow claims. They show that CoCoVM implements its recorded reference behavior and that the pieces remain connected through the machine. They do not verify every MC6847 family mode on physical hardware. Semigraphics 8, 12, and 24 remain absent; T1 secondary inversion remains absent; plain-chip external character ROM remains absent; and CoCo 1/2 mid-field effects remain limited by snapshot rendering.
 
-The ordinary green prompt from the opening is now a pipeline rather than a picture. A byte supplies a glyph code and attributes. PIA1 tells the display generator how to interpret it. The VDG produces sample requests. The SAM turns DA0 edges and sync into RAM addresses. The renderer chooses a licensed font or packed-pixel decoder, doubles dots into a shared canvas, and surrounds the result with the correct border.
+Go back to the green prompt and change a single byte. Its high bit tells the VDG whether to draw a character or a set of blocks. Change the graphics mode instead and you change how often the VDG requests a byte. The SAM still decides where to find it.
 
-Keeping those stages separate explains both the intended screen and the broken-looking one. It also prepares us for the CoCo 3, where the GIME preserves a compatible face while replacing the machinery underneath. [Chapter 11, *The GIME*](ch11-the-gime.md) follows that replacement into programmable palettes, wider modes, and a different address generator.
+On a CoCo 3, the same program can draw the same picture with neither chip on the board. [Chapter 11, *The GIME: CoCo 3 Graphics*](ch11-the-gime.md) shows how the GIME takes over both jobs.

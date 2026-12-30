@@ -39,7 +39,7 @@ From the workspace root, run `cargo build --release -p coco-egui`. The
 on Windows. The release workflow adds a target to the command, so look
 one directory deeper there, under `target/<target>/release/`.
 
-[Chapter 3](ch03-the-shape-of-an-emulator.md), *The Shape of an Emulator*,
+[Chapter 3, *The Shape of an Emulator*](ch03-the-shape-of-an-emulator.md)
 introduced the five packages. The two processors, the machine, the desktop
 application, and even the helper that finds test assets take their version
 from the same place.
@@ -49,7 +49,7 @@ from the same place.
 version = "0.9.0"
 license = "GPL-3.0-or-later"
 ```
-*Listing 27-1. The workspace defaults (Cargo.toml, lines 11–13).*
+*Listing 27-1. The workspace defaults (`Cargo.toml`, lines 11–13).*
 
 Each member opts in with `version.workspace = true`. Only two members
 also inherit the license. You can check both decisions without compiling
@@ -70,7 +70,7 @@ pub(crate) fn current_version() -> semver::Version {
     semver::Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo package versions are semver")
 }
 ```
-*Listing 27-2. Reading the version compiled into the executable (crates/coco-egui/src/update.rs, lines 77–80).*
+*Listing 27-2. Reading the version compiled into the executable (`crates/coco-egui/src/update.rs`, lines 77–80).*
 
 The `env!` macro gets its value at compile time. You can move the binary
 out of the source tree and the answer travels with it. At the other end
@@ -88,14 +88,12 @@ pulls in no further features through that list. Each name still controls
 which Rust code the compiler sees.
 
 Try `cargo run -p coco-egui --features debug-ui` on a desktop. Start a
-VM and look for the **Debug** tile described in [Chapter 23](ch23-the-debugger.md),
-*The Debugger*. Build again without the feature and the toolbar loses
+VM and look for the **Debug** tile described in [Chapter 23, *The Debugger*](ch23-the-debugger.md). Build again without the feature and the toolbar loses
 that tile. You can follow the conditional compilation in
 `crates/coco-egui/src/chrome/toolbar.rs`. Changing the optimization level
 alone will never bring it back.
 
-For the native measurements in [Chapter 26](ch26-performance.md),
-*Performance*, the command in `performance/README.md` selects both
+For the native measurements in [Chapter 26, *Performance*](ch26-performance.md), the command in `performance/README.md` selects both
 `--release` and `--features perf`. One chooses how to optimize the
 program, the other compiles in the instruments. In
 `crates/coco-egui/src/perf.rs` you can see what replaces them in an
@@ -120,7 +118,7 @@ pub struct MC6809 {
     pub y: u16,
     pub u: u16,
 ```
-*Listing 27-3. The beginning of the processor state (crates/mc6809/src/lib.rs, lines 155–162).*
+*Listing 27-3. The beginning of the processor state (`crates/mc6809/src/lib.rs`, lines 155–162).*
 
 Read the first line as an instruction to add an attribute when the
 condition holds. With `serde` enabled, the compiler generates the code
@@ -135,8 +133,8 @@ leave Serde out. Build CoCoVM and the machine selects it for you.
 If you're tracking a missed breakpoint, you may want to stop inside the
 frontend and inspect the address you entered. While you work your way to
 that breakpoint, the virtual machine still has to run. The comment above
-Listing 27-4 records what happened with an unoptimized build. Running a
-machine at 60 Hz occupied an entire host core.
+the profile settings in `Cargo.toml` records the cost of an unoptimized build.
+Running a machine at 60 Hz occupied an entire host core.
 
 ```toml
 [profile.dev.package."*"]
@@ -151,7 +149,7 @@ opt-level = 2
 [profile.dev.package.tms7000]
 opt-level = 2
 ```
-*Listing 27-4. Optimizing selected packages during development (Cargo.toml, lines 22–32).*
+*Listing 27-4. Optimizing selected packages during development (`Cargo.toml`, lines 22–32).*
 
 The wildcard covers dependencies outside the workspace. That's why the
 next three entries have work to do. They put the machine and its two
@@ -163,7 +161,7 @@ If the bug takes you into the processor itself, try
 `cargo build -p coco-egui --config 'profile.dev.package.mc6809.opt-level=0'`.
 This replaces one setting for one invocation. You can now follow the
 instruction handler in a host debugger. Go back to the matched builds
-from Chapter 26 before drawing conclusions about field time.
+from [Chapter 26](ch26-performance.md) before drawing conclusions about field time.
 
 ## Getting onto the Desktop
 
@@ -186,7 +184,7 @@ know where to look?
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
 ```
-*Listing 27-5. Part of the property list written by the shell (packaging/macos/bundle.sh, lines 22–26).*
+*Listing 27-5. Part of the property list written by the shell (`packaging/macos/bundle.sh`, lines 22–26).*
 
 The shell expands `$VERSION` as it writes `Contents/Info.plist`. The
 workflow takes that value from the tag by removing the leading `v`. Here
@@ -239,7 +237,7 @@ mkdir -p "$APPLICATIONS_DIR"
 sed "s|^Exec=cocovm\$|Exec=\"$BIN_DIR/cocovm\"|" "$HERE/cocovm.desktop" \
     > "$APPLICATIONS_DIR/cocovm.desktop"
 ```
-*Listing 27-6. Giving the launcher a path at installation time (packaging/linux/install.sh, lines 17–21).*
+*Listing 27-6. Giving the launcher a path at installation time (`packaging/linux/install.sh`, lines 17–21).*
 
 By default the installer copies the program to `~/.local/bin/cocovm`.
 It resolves the installation prefix to an absolute path first. The
@@ -270,7 +268,7 @@ fn main() {
     windows_resources();
 }
 ```
-*Listing 27-7. Selecting the Windows resource compiler (crates/coco-egui/build.rs, lines 6–10).*
+*Listing 27-7. Selecting the Windows resource compiler (`crates/coco-egui/build.rs`, lines 6–10).*
 
 A Cargo build script runs on the *host*, the computer doing the compiling.
 The *target* is the computer that will run the result. Suppose you
@@ -318,7 +316,7 @@ refuses the combination.
 Once the change lands, the release script checks the manifest, lockfile,
 and changelog at the chosen commit. It runs `cargo test --workspace --locked`
 there. The lockfile has to work as committed. Remember the asset-backed
-tests from Chapter 3 when setting up that checkout. The CoCo 3 boot
+tests from [Chapter 3](ch03-the-shape-of-an-emulator.md) when setting up that checkout. The CoCo 3 boot
 smoke tests need `coco3.rom` even though the source tree contains no
 copy of it.
 
@@ -379,8 +377,7 @@ The machine brings in the processor. The processor has no reason to
 bring in the GPL machine to read a byte from your board.
 
 Now try the TMS7040 in the Sound/Speech Cartridge from
-[Chapter 14](ch14-sound-chips-and-synthetic-speech.md), *Sound Chips
-and Synthetic Speech*.
+[Chapter 14, *Sound Chips and Synthetic Speech*](ch14-sound-chips-and-synthetic-speech.md).
 `crates/tms7000/Cargo.toml` puts parentheses around the same choice
 and adds `AND BSD-3-Clause`. You can choose MIT or Apache 2.0
 for the project's own code. The crate also includes a port of MAME's
@@ -430,6 +427,6 @@ you expect from the features you built.
 We started with two programs that gave the same answer in that
 window. You can now follow the differences back to a particular
 checkout, the features Cargo selected, and the files the host installed.
-When your reader finally sees the BASIC prompt, the same processor
-you could test against an array of bytes in Chapter 3 is running a
-machine on someone else's desk.
+When you finally see the BASIC prompt, the same processor you
+could test against an array of bytes in [Chapter 3](ch03-the-shape-of-an-emulator.md) is running a machine
+on someone else's desk.

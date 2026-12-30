@@ -1,4 +1,4 @@
-# Further Reading
+# Appendix E. Further Reading
 
 A store to `$FFDF` can make BASIC disappear. Which address brings it
 back? The comment on `SAM::ty` in `crates/coco-core/src/sam.rs` names
@@ -139,7 +139,7 @@ cover all three generations. For the earlier display hardware, try
 
 Read §§2–4 of CoCoVM's `DESIGN.md` alongside `crates/coco-core/src/bus.rs` and
 `crates/coco-core/src/machine/run.rs` to see which proposals reached the
-machine in Chapter 1.
+implementation in [Chapter 3, *The Shape of an Emulator*](ch03-the-shape-of-an-emulator.md).
 
 ### Comparing source code
 

@@ -1,8 +1,8 @@
 # Printers, Serial Ports, and the Clock
 
-Type `LLIST` at a Color BASIC prompt and the screen barely changes. Somewhere beyond the computer, however, a print head is expected to hammer a row of pins against an inked ribbon. The CoCo has no UART dedicated to that printer. Its ROM makes a serial transmitter from a PIA output, one carefully timed bit at a time.
+Type `LLIST` at a BASIC prompt and the screen barely changes. Somewhere beyond the computer, however, a print head is expected to hammer a row of pins against an inked ribbon. The CoCo has no UART dedicated to that printer. Its ROM makes a serial transmitter from a PIA output, one carefully timed bit at a time.
 
-That modest cable leads to three different emulation problems. A serial waveform must be decoded in CPU cycles. A printer must turn bytes into physical marks without confusing paper with screen pixels. A real UART and a battery-backed clock must keep their own notions of time even when the virtual machine pauses or changes CPU speed. By the end of this chapter, you will be able to follow one byte from `LLIST` to a modeled sheet of fanfold paper, route bytes through a 6551 ACIA, and explain why the guest clock does not lose time while the debugger is stopped.
+Follow one byte from `LLIST` to the paper and you have to decide which clock to trust. The printer decoder measures CPU cycles. A 6551 ACIA in a cartridge has its own crystal. And if you stop the debugger for a minute, the battery-backed clock should still be a minute ahead when you resume.
 
 ## Ten Bit Cells on a PIA Pin
 
@@ -11,7 +11,7 @@ The built-in serial path is a *bit-banger*: software changes PIA1 port A bit 1, 
 ![A printer byte begins with a falling start bit, carries eight least-significant-bit-first data cells, and ends with a high stop bit.](images/fig-19-01-bit-banged-byte.svg)
 *Figure 19-1. A printer byte begins with a falling start bit, carries eight least-significant-bit-first data cells, and ends with a high stop bit.*
 
-The ROM does not ask for “600 baud.” It delays for a count held in `LPTBTD`. CoCoVM expresses the same relationship as `78 + 16 × N` CPU cycles. The initialized value `N = 88` gives 1,486 cycles per bit, close to 600 bits per second at the normal 894,886 Hz CPU clock. This representation earns its keep twice. `POKE 150,n` changes the period because address 150 is the ROM variable, and the `$FFD9` speed poke doubles the effective baud rate because those same cycles take half as long. Neither case needs a special baud-rate switch in the emulator.
+Color BASIC times each bit with a delay loop. The count `N` in `LPTBTD` gives a period of `78 + 16 × N` CPU cycles. The default, `N = 88`, gives 1,486 cycles per bit, close to 600 bits per second at the normal 894,886 Hz clock. The `$FFD9` speed poke halves the time those cycles take, so the same loop sends about 1,200 bits per second. A `POKE 150,n` changes the sender's loop count. If you change the bit period that way, you also need to set the receiver's sampling period with `BitBanger::set_bit_period`.
 
 ```rust,ignore
 /// Default bit period in CPU cycles. The ROM uses `cycles_per_bit = 78 + 16*N`
@@ -24,7 +24,7 @@ The ROM does not ask for “600 baud.” It delays for a count held in `LPTBTD`.
 /// counting CPU cycles rather than wall time.
 pub const DEFAULT_BIT_PERIOD: u32 = 78 + 16 * 88;
 ```
-*Listing 19-1. The default printer rate is a CPU-cycle period rather than a host baud setting (crates/coco-core/src/bitbanger.rs, lines 52–60).*
+*Listing 19-1. The default printer rate is a CPU-cycle period rather than a host baud setting (`crates/coco-core/src/bitbanger.rs`, lines 52–60).*
 
 The receiver waits for the high-to-low edge, then samples halfway through every bit cell. Its first sample, half a period after the edge, checks that the start bit is still low. If the line has already returned high, the edge was a false start and the receiver silently returns to idle. This is not hypothetical: reconfiguring the PIA during ROM startup produces a low pulse of about 30 cycles. Treating that pulse as a frame would eventually deliver a phantom `$FF`.
 
@@ -51,7 +51,7 @@ while sample < TOTAL_SAMPLES && elapsed >= self.sample_threshold(sample) {
     sample += 1;
 }
 ```
-*Listing 19-2. Mid-cell samples reject false starts and bad stop bits before delivering a byte (crates/coco-core/src/bitbanger.rs, lines 401–419).*
+*Listing 19-2. Mid-cell samples reject false starts and bad stop bits before delivering a byte (`crates/coco-core/src/bitbanger.rs`, lines 401–419).*
 
 ## Paper Is Not a Bitmap
 
@@ -99,7 +99,7 @@ match selector {
     _ => {}
 }
 ```
-*Listing 19-3. A completed DMP-105 escape sequence changes interpreter state (crates/coco-core/src/dmp105/protocol.rs, lines 153–185, excerpted).*
+*Listing 19-3. A completed DMP-105 escape sequence changes interpreter state (`crates/coco-core/src/dmp105/protocol.rs`, lines 153–186, excerpted).*
 
 The exact glyph ROM is unavailable. CoCoVM's font is an artistic approximation shaped to the documented metrics, not a verified reproduction of the printer's letterforms. Exact BUSY timing and some European character mappings are also outside the verified model. One source conflict remains visible in the code: graphics line feed follows the explicit 7/72-inch command description, while an incompatible ratio elsewhere in the manual lacks enough evidence to choose it.
 
@@ -135,7 +135,9 @@ The limits are part of the design, not merely frontend polish. An emulated progr
 
 ## A UART in the Cartridge Slot
 
-The Deluxe RS-232 Pak replaces the ROM delay loop with a MOS 6551 ACIA. Its four registers occupy `$FF68` through `$FF6B`; a 1.8432 MHz crystal supplies the serial clock. The Pak also contains a 4 KiB EPROM and asserts the cartridge interrupt line. Through a Multi-Pak, ordinary cartridge routing determines whether the CPU sees it.
+The Deluxe RS-232 Pak replaces the ROM delay loop with a MOS 6551 ACIA. Its four registers occupy `$FF68` through `$FF6B`. A 1.8432 MHz crystal supplies the serial clock. The Pak can also carry a 4 KiB EPROM.
+
+Try switching the Multi-Pak to a different slot. You can still read the ACIA because it decodes addresses outside the `SCS*` window. To fetch the Pak's ROM or receive its cartridge interrupt, you have to select its slot with the CTS bits. [Chapter 17, *Cartridges and the Multi-Pak Interface*](ch17-cartridges-and-the-multi-pak.md) explains the two selectors.
 
 ![The 6551 ACIA maps receive/transmit data, status/reset, command, and control onto four addresses.](images/fig-19-04-acia-registers.svg)
 *Figure 19-4. The 6551 ACIA maps receive/transmit data, status/reset, command, and control onto four addresses.*
@@ -161,13 +163,13 @@ pub(super) fn cycles_per_frame(&self) -> u32 {
     cycles as u32
 }
 ```
-*Listing 19-4. ACIA frame duration follows the crystal divider and selected frame format (crates/coco-core/src/acia6551/frame.rs, lines 116–128).*
+*Listing 19-4. ACIA frame duration follows the crystal divider and selected frame format (`crates/coco-core/src/acia6551/frame.rs`, lines 116–128).*
 
 The host side offers loopback, TCP, and pseudo-terminal endpoints. They are nonblocking so a disconnected terminal cannot stop the VM. Loopback is useful for deterministic tests; TCP connects the emulated serial stream to another process; a PTY lets Unix terminal software open a familiar device path.
 
-Pacing remains inside the ACIA even when the endpoint can accept a byte immediately. A transmit-register write begins a timed frame; only its completion makes the byte available to the endpoint and advances transmitter status. Receive bytes likewise enter through the device's polling boundary. This prevents a fast host socket from turning a configured 300-baud guest connection into an instantaneous byte pipe.
+Watch the transmit-data-empty flag. When the ACIA starts a frame, it takes the byte from the data register and sets the flag. Software can already queue the next byte. The host endpoint receives the first byte only after its frame timer expires, so a fast host socket still has to wait for a 300-baud guest connection.
 
-Interrupt behavior follows register state rather than endpoint type. Receive-data-full, transmit-data-empty, and modem-input conditions arm sources according to the command register. The Pak turns the ACIA's combined output into CART*, which the cartridge routing covered in [Chapter 17](ch17-cartridges-and-the-multi-pak.md) carries to the CPU. A status read acknowledges the armed sources; merely reading receive data clears its data and error flags but does not independently clear every possible IRQ cause.
+Interrupt behavior follows register state rather than endpoint type. Receive-data-full, transmit-data-empty, and modem-input conditions arm sources according to the command register. The Pak drives `CART*` from the ACIA's interrupt output. The selected Pak's signal reaches PIA1 CB1, which can request FIRQ. A status read acknowledges the armed sources; merely reading receive data clears its data and error flags but does not independently clear every possible IRQ cause.
 
 The model moves whole bytes at frame boundaries, not individual wire levels. It does not synthesize parity or framing errors from host bytes, internal echo returns a complete byte, and the 6551's special 1.5 stop bits for five-bit words are approximated as two. Modem-input edges are sampled on device ticks, CTS is treated as asserted, and a PTY does not provide a physical attachment's DCD behavior. These boundaries preserve software-visible pacing and interrupts without claiming an electrical RS-232 simulation.
 
@@ -202,7 +204,7 @@ fn visible_secs(&mut self) -> i64 {
     }
 }
 ```
-*Listing 19-5. The MSM6242 separates running time from the snapshot visible while HOLD is set (crates/coco-core/src/rtc/msm6242.rs, lines 121–136).*
+*Listing 19-5. The MSM6242 separates running time from the snapshot visible while HOLD is set (`crates/coco-core/src/rtc/msm6242.rs`, lines 121–136).*
 
 HOLD freezes the visible register set so a seconds rollover cannot split a multi-nibble read, but the underlying clock continues. STOP freezes the clock itself; releasing it discards the host time that elapsed while stopped. A snapshot cannot serialize the injected closure, so restore installs a placeholder and the frontend reinjects the real source. CoCoVM deliberately differs from MAME by honoring writes to time registers: dropping them would make the real chip's guest-visible `setime` behavior impossible.
 
@@ -210,12 +212,14 @@ The offset is saved with the chip, but the host source is not. That distinction 
 
 ## Verification from Waveform to Driver
 
-The bit-banger tests construct timed line levels and check exact bytes, framing errors, false-start rejection, the speed poke, and the startup glitch. Boot tests go further: a real Color BASIC ROM executes `LLIST`, and the decoder must receive the program text. The OS-9 path exercises `/p` at high CPU speed, where the same 1,486-cycle cells produce twice the baud rate. Tests that need ROM assets report a skip when those copyrighted files are absent rather than embedding them in the repository.
+The bit-banger tests feed the receiver timed line levels and check the decoded bytes, framing errors, false starts, and the startup glitch. With the ROM assets installed, `tests/bitbanger_boot.rs` runs `LLIST` under BASIC and checks the program text byte for byte.
+
+Now compare `tests/bitbanger_os9.rs`. NitrOS-9 boots in high-speed mode, but its `/p` driver doubles the delay to 2,972 cycles per bit. The clock runs twice as fast and the loop takes twice as many cycles, so the line still runs at about 600 baud. The test sets the receiver to that longer period and checks the bytes from `echo hello >/p`.
 
 `tests/dmp105_boot.rs` connects the real ROM's `LLIST` path to a DMP-105, prints `10 PRINT "HELLO"`, and checks that the paper contains a plausible single row of dots. It verifies the integration boundary—ROM waveform, decoder, grammar, and paper—not the approximated shape of every glyph.
 
-The RS-232 tests cover loopback receive-data status, clearing behavior, the cartridge IRQ chain, and a real localhost TCP round trip. RTC tests follow the NitrOS-9 `clock2_disto4` driver's nibble access pattern and check digit writes, `setime`, HOLD, STOP, direct cartridge routing, and Multi-Pak routing. They do not boot NitrOS-9 in that test file, so the evidence is the driver's access contract plus the component and bus tests, not a claim of a live OS boot.
+The RS-232 tests cover loopback receive-data status, clearing behavior, the cartridge FIRQ path, and a real localhost TCP round trip. RTC tests follow the NitrOS-9 `clock2_disto4` driver's nibble access pattern and check digit writes, `setime`, HOLD, STOP, direct cartridge routing, and Multi-Pak routing. They do not boot NitrOS-9 in that test file, so the evidence is the driver's access contract plus the component and bus tests, not a claim of a live OS boot.
 
-The remaining qualifications are intentional and visible: approximated printer glyphs, byte-level rather than electrical ACIA transport, incomplete physical modem signals, an unmodeled Centronics port, and printer behaviors for which the available sources disagree. A useful emulator draws the boundary around its evidence instead of hiding it behind a convincing paper texture.
+The remaining qualifications are intentional and visible: approximated printer glyphs, byte-level rather than electrical ACIA transport, incomplete physical modem signals, an unmodeled Centronics port, and printer behaviors for which the available sources disagree. You can check a printer's line spacing against its manual even when the shape of a printed letter remains uncertain.
 
-`LLIST` now has a complete path: timed PIA edges become bytes, bytes become commands, commands become coordinate-space impressions, and a bounded renderer turns those impressions into paper. The ACIA shows the same timing problem solved by dedicated hardware, while the MSM6242 shows why some time must come from outside the CPU altogether. [Chapter 20](ch20-the-frontend.md) moves to that outside world: the desktop run loop that advances, pauses, displays, and coordinates the virtual machine.
+`LLIST` now has a complete path: timed PIA edges become bytes, bytes become commands, commands become coordinate-space impressions, and a bounded renderer turns those impressions into paper. The ACIA shows the same timing problem solved by dedicated hardware, while the MSM6242 shows why some time must come from outside the CPU altogether. [Chapter 20, *The Frontend: Windows, Frames, and Real Time*](ch20-the-frontend.md) moves to that outside world: the desktop run loop that advances, pauses, displays, and coordinates the virtual machine.

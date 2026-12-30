@@ -4,7 +4,10 @@ Press `A` at the Color BASIC prompt. Nothing in the key closes a circuit directl
 
 The joysticks take an even less direct route. They do not have readable position registers. Software selects one of four potentiometers, drives a voltage through the sound DAC, and observes one comparator bit. The fire buttons borrow keyboard row wires. Cassette data, printer status, sync pulses, sound selection, and legacy video mode lines all pass through the same two chips.
 
-Those chips are MC6821 Peripheral Interface Adapters, or PIAs. Their job is modest: two eight-bit ports and two control lines apiece. Their connections make them the seam between software and much of the machine. By the end of this chapter, you can follow a PIA access from `$FF00` or `$FF20` to a physical function, explain how a host key becomes a ROM-visible press, and account for both ordinary and high-resolution joystick readings.
+The chips are MC6821 *Peripheral Interface Adapters*, or PIAs. Each
+gives you two eight-bit ports. Follow a read from `$FF00` and you can see
+why the same byte tells BASIC which key you're holding and whether the
+joystick has crossed the midpoint.
 
 ## A Two-Sided Adapter
 
@@ -43,7 +46,7 @@ fn irq(&self) -> bool {
     self.control & cr::C1_FLAG != 0 && self.control & cr::C1_IRQ_ENABLE != 0
 }
 ```
-*Listing 9-1. A C1 flag latches only on the selected transition and asserts an interrupt only when enabled (crates/coco-core/src/pia.rs, lines 72–89).*
+*Listing 9-1. A C1 flag latches only on the selected transition and asserts an interrupt only when enabled (`crates/coco-core/src/pia.rs`, lines 72–89).*
 
 ```rust,ignore
 fn read_side(port: &mut PIAPort) -> u8 {
@@ -56,7 +59,7 @@ fn read_side(port: &mut PIAPort) -> u8 {
     }
 }
 ```
-*Listing 9-2. The control register selects DDR or data access, and a data read acknowledges both stored flags (crates/coco-core/src/pia.rs, lines 120–128).*
+*Listing 9-2. The control register selects DDR or data access, and a data read acknowledges both stored flags (`crates/coco-core/src/pia.rs`, lines 120–128).*
 
 CoCoVM models the C2 mode the CoCo uses: a static set/reset output whose level comes from control bit 3. It stores the C2 flag, but does not model C2 as an interrupt input. It also leaves out the MC6821's C2 handshake and pulse-output modes. Those omissions are explicit in `pia.rs`; software that depends on them is outside the current model.
 
@@ -71,11 +74,15 @@ fn data(&self) -> u8 {
     (self.output & self.ddr) | (self.input & !self.ddr)
 }
 ```
-*Listing 9-3. A data-register read combines the latch on output pins with the outside world on input pins (crates/coco-core/src/pia.rs, lines 65–70).*
+*Listing 9-3. A data-register read combines the latch on output pins with the outside world on input pins (`crates/coco-core/src/pia.rs`, lines 68–70).*
 
 This distinction appears throughout the machine. PIA1's DAC is meaningful on the pins software configured as outputs. The CoCo Max III trigger observes the actual PA0–PA3 pin nibble, so changing DDRA can create an edge without changing the output latch. The bit-banger treats an input-configured transmit pin as an idle high line. A model that stored only “the port byte” would miss all three cases.
 
-Mirroring adds one more detail. `$FF00`, `$FF04`, `$FF08`, and so on through `$FF1C` all reach PIA0 side A's shared DDR/data address. The same pattern applies to every register and to PIA1 beginning at `$FF20`. CoCoVM masks the register number with `0x03`, matching the incomplete address decode. Software may use the first four addresses by convention, but the mirrors remain part of the bus.
+Mirroring adds one more detail. `$FF00`, `$FF04`, `$FF08`, and so on through `$FF1C` all reach PIA0 side A's shared DDR/data address. The same pattern applies to every register and to PIA1 beginning at `$FF20`. CoCoVM masks the register number with `$03`, matching the incomplete address decode. Software may use the first four addresses by convention, but the mirrors remain part of the bus.
+
+Keep [Appendix A, *CoCo I/O Register Reference*](appendix-a-io-registers.md) handy as you
+trace a scan. You can look up the address of the control register
+beside each port.
 
 ## Two PIAs, Many Jobs
 
@@ -108,7 +115,7 @@ The code at the pinned commit supports the following assignments. Some pins have
 
 This is not a promise that every electrical nuance of every pin is modeled. `bus/pins.rs`, video mode code, audio routing, cassette timing, and sync code collectively establish the table. Unused input pins float high in the model. PIA1 PB0 is driven low when the emulated printer path is ready, and PIA1 PB2 behaves as the ROM's memory-size probe expects on CoCo 1 and CoCo 2. On the CoCo 3 that pin floats high.
 
-[Chapter 8, *Keeping Time*](ch08-keeping-time.md) followed horizontal and field sync into PIA0 CA1 and CB1. PIA0's interrupt output reaches IRQ; PIA1's reaches FIRQ. The PIA is therefore both ordinary I/O and an interrupt controller, with the data-register read serving as its acknowledgement.
+[Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md) followed horizontal and field sync into PIA0 CA1 and CB1. PIA0's interrupt output reaches IRQ; PIA1's reaches FIRQ. The PIA is therefore both ordinary I/O and an interrupt controller, with the data-register read serving as its acknowledgment.
 
 ## Seven Rows, Eight Columns
 
@@ -131,7 +138,7 @@ pub fn sense(&self, strobe: u8) -> u8 {
     pa
 }
 ```
-*Listing 9-4. The matrix sense operation converts pressed intersections and active-low strobes into active-low row inputs (crates/coco-core/src/keyboard.rs, lines 96–107).*
+*Listing 9-4. The matrix sense operation converts pressed intersections and active-low strobes into active-low row inputs (`crates/coco-core/src/keyboard.rs`, lines 98–107).*
 
 Selecting more than one column is valid. If any pressed intersection joins one of those columns to a row, that row reads low. The model does not simulate switch bounce or diode-less matrix ghosting; it represents the logical closures presented by the frontend.
 
@@ -159,7 +166,7 @@ let (pos, shift) = match c {
     _ => return None,
 };
 ```
-*Listing 9-5. Symbolic input translates a character into a physical closure plus the CoCo's SHIFT semantics (crates/coco-core/src/keyboard.rs, lines 120–150, excerpted).*
+*Listing 9-5. Symbolic input translates a character into a physical closure plus the CoCo's SHIFT semantics (`crates/coco-core/src/keyboard.rs`, lines 120–150, excerpted).*
 
 Color BASIC's `KEYIN` routine scans the matrix and re-reads it for debounce. CoCoVM does not replace that ROM work with a character queue. A host key changes the emulated matrix, and the ROM observes the same PIA reads that a real keyboard produces. The end-to-end keyboard test boots the CoCo 3 ROM, holds and releases matrix positions across fields, and checks that `A`, then `ABC`, appear on the text screen.
 
@@ -177,7 +184,7 @@ fn phase_done(&self, kb: &kbd::Keyboard, fields: u8, min_fields: u8, reads: u32)
     fields >= min_fields && (seen >= reads || fields >= TYPE_SCAN_TIMEOUT_FIELDS)
 }
 ```
-*Listing 9-6. Type-ahead couples minimum field timing to proof that the CPU scanned the key's column (crates/coco-egui/src/typeahead.rs, lines 132–139).*
+*Listing 9-6. Type-ahead couples minimum field timing to proof that the CPU scanned the key's column (`crates/coco-egui/src/typeahead.rs`, lines 134–139).*
 
 The read count is deliberately outside serialized machine state. It describes what the host delivery mechanism has observed, not a latch or counter in the Color Computer. Snapshots preserve the matrix closures, but a restored machine need not reproduce a frontend queue's bookkeeping as if it were hardware.
 
@@ -191,20 +198,24 @@ The host paste path and the remote `type_text` control use this mechanism. Both 
 
 Positional mode maps a host physical key to a matrix position. The host minus key lands on the CoCo's colon position, for example, because that is where the corresponding key sits in the adopted layout. This is useful for software that treats the keyboard as controls rather than text.
 
-Symbolic mode starts from the produced character and uses `char_key`, so typing `?` creates the CoCo `/` plus SHIFT closures. Control keys that produce no text still map positionally. In both modes, Home means CLEAR, and the backtick key is a second CLEAR binding for laptops without Home. Backspace also maps to the left-arrow key.
+Symbolic mode starts from the produced character and uses `char_key`, so typing `?` creates the CoCo `/` plus SHIFT closures. Control keys that produce no text still map positionally. In both modes, `Home` means `CLEAR`, and the backtick key is a second `CLEAR` binding for laptops without `Home`. `Backspace` also maps to the left-arrow key.
 
-TODO(screenshot): Capture the F10 key-layout window for a default CoCo 3 machine, showing the CoCo keycaps and their host-key labels in positional mode.
+Try `F10` in **Positional** mode. Find the colon on the CoCo keyboard
+and read the host legend on that key. Switch to **Symbolic** and try
+typing a colon at the BASIC prompt. Which host key did you use this time?
 
-The help window is a display-only capture and needs a desktop session, so Figure 9-5 remains for the owner to supply. The behavior beneath it is covered without a display: keymap tests check both CLEAR bindings, input tests check focus loss, and keyboard-help layout tests check the key rows and labels.
+`TODO(screenshot): Capture the F10 key-layout window for a default CoCo 3 machine, showing the CoCo keycaps and their host-key labels in Positional mode.`
+
+*Figure 9-4. Host keys and CoCo keycaps in the positional layout.*
 
 ## An Analog Value Through One Bit
 
 The stock joystick contains two potentiometers. Moving the stick changes resistance on X and Y. The CoCo selects a port and an axis, applies the six-bit DAC level, then reads a comparator on PIA0 PA7. The comparator is high while the DAC is at or below the selected pot value. Software changes the DAC and repeats the test to find the transition.
 
-![Successive comparisons of the six-bit DAC narrow the selected joystick pot to one of 64 levels.](images/fig-09-04-joystick-successive-approximation.svg)
-*Figure 9-4. Successive comparisons of the six-bit DAC narrow the selected joystick pot to one of 64 levels.*
+![Successive comparisons of the six-bit DAC narrow the selected joystick pot to one of 64 levels.](images/fig-09-05-joystick-successive-approximation.svg)
+*Figure 9-5. Successive comparisons of the six-bit DAC narrow the selected joystick pot to one of 64 levels.*
 
-The ROM or a game may sweep levels or use successive approximation; the hardware exposes only the comparison, not an algorithm. Figure 9-4 shows the latter: test 32, keep the upper or lower half, then test the midpoint again. Six decisions locate one of 64 DAC levels. Whatever search it uses, software must also set CA2 and CB2:
+The ROM or a game may sweep levels or use successive approximation; the hardware exposes only the comparison, not an algorithm. Figure 9-5 shows the latter: test 32, keep the upper or lower half, then test the midpoint again. Six decisions locate one of 64 DAC levels. Whatever search it uses, software must also set CA2 and CB2:
 
 | CB2 (SEL2) | CA2 (SEL1) | Selected input |
 | ---: | ---: | --- |
@@ -230,20 +241,25 @@ if self.joysticks.compare(stick, axis, dac) {
     pa &= !COMPARATOR_BIT;
 }
 ```
-*Listing 9-7. A PIA0 port-A sample combines keyboard rows, fire buttons, and the selected pot's comparator (crates/coco-core/src/bus/pins.rs, lines 18–29, excerpted).*
+*Listing 9-7. A PIA0 port-A sample combines keyboard rows, fire buttons, and the selected pot's comparator (`crates/coco-core/src/bus/pins.rs`, lines 20–28, excerpted).*
 
 Fire buttons take the shorter route. Right button 1, left button 1, and the CoCo 3's two second buttons pull PA0, PA1, PA2, and PA3 low respectively. They do so regardless of the keyboard strobe. A program that tests a joystick button is therefore reading a keyboard row with every column deselected, not consulting a joystick status register.
 
 ### Try the Stock Path
 
-At a Color BASIC prompt, enter:
+At a Color BASIC prompt, enter the program in Listing 9-8 and type `RUN`.
 
 ```basic
 10 PRINT JOYSTK(0)
 20 GOTO 10
 ```
+*Listing 9-8. Poll one joystick axis (original Color BASIC program, lines 10–20).*
 
-Move the configured host joystick or pointer and watch the printed value change. The number is the ROM's result after driving the PIAs and DAC. It is not a frontend value copied into BASIC. Change the selected port to a high-resolution interface and software written for that interface can distinguish more pot positions, though `JOYSTK` itself still follows the stock ROM path.
+Move the configured host joystick or pointer and watch the printed value
+change. Each number tells you where the ROM found the transition after
+driving the PIAs and DAC. Press the CoCo’s `BREAK` key to stop the loop.
+Software written for a high-resolution interface can distinguish more
+positions. `JOYSTK` still follows the stock ROM path.
 
 ## Turning Resistance into Time
 
@@ -271,7 +287,7 @@ pub fn duration_cycles(kind: HiResInterface, pot: u16) -> u32 {
     (duration_us * crate::CPU_HZ / 1_000_000.0).round() as u32
 }
 ```
-*Listing 9-8. The RC curves become slow-clock CPU-cycle durations (crates/coco-core/src/hires_joystick.rs, lines 163–174).*
+*Listing 9-9. The RC curves become slow-clock CPU-cycle durations (`crates/coco-core/src/hires_joystick.rs`, lines 166–174).*
 
 The phrase *slow-clock* matters. The RC circuit runs in real time. A speed poke doubles CPU cycles per second but does not halve the capacitor's delay. `Joysticks::tick` therefore credits one timer cycle per raw CPU cycle at normal speed and one per two raw cycles at double speed. It carries an odd half-cycle into the next call rather than repeatedly truncating it. Software running at double speed executes roughly twice as many loop cycles before the same real-time one-shot expires.
 
@@ -281,11 +297,11 @@ A measurement has four moving pieces. Software first selects the port and axis. 
 
 Mux changes are observable triggers, not mere labels on a later read. Switching axes during a low trigger reschedules the one-shot for the newly selected pot, using elapsed charge when appropriate. CoCo Max III also reacts when a write to PIA0 port A or its DDR changes the actual low nibble. Writing the same latch value while the pins remain unchanged does not manufacture another transition in CoCoVM.
 
-> **Warning:** The CoCo Max III joystick-port interface is not the CoCo Max Hi-Res Input Module. The latter is a Colorware cartridge device for CoCo 1 and CoCo 2. It has an eight-bit ADC at `$FF90–$FF97`, returns the previous conversion's latched result, and has no DAC, comparator, or joystick-port wiring. A CoCo 3 cannot use that module because the GIME owns the same address range.
+> **Warning:** The CoCo Max III joystick-port interface is not the CoCo Max Hi-Res Input Module. The latter is a Colorware cartridge device for CoCo 1 and CoCo 2. It has an eight-bit ADC at `$FF90`–`$FF97`, returns the previous conversion's latched result, and has no DAC, comparator, or joystick-port wiring. A CoCo 3 cannot use that module because the GIME owns the same address range.
 
 CoCoVM also records two differences from MAME's high-resolution one-shot wiring. It does not model MAME's mux-output re-entrancy quirk, and a fresh charge clears an already saturated axis slot. These are documented model choices, not verified hardware claims.
 
-## Proving the Lines Meet
+## Checking the Connections
 
 The verification is layered. The five focused `MC6821` unit tests cover C2 output, protection of the C2 flag bits, both C1 edge polarities, and repeated input levels. The debugger integration tests verify that a PIA peek preserves interrupt flags. Keyboard tests check active-low selection, multiple selected columns, read counters, character mapping, and the ROM-visible echo at a real CoCo 3 BASIC prompt.
 
@@ -295,6 +311,11 @@ The high-resolution tests go farther than calling the timing function. Hand-asse
 
 That evidence has boundaries. The timing curves come from MAME rather than a measured 26-3025 or CoCo Max III unit. Switch bounce, matrix ghosting, C2 handshake and pulse modes, and MAME's one-shot re-entrancy behavior are not modeled. The chapter can say exactly what CoCoVM does and how its executable tests constrain it; it cannot turn those gaps into hardware facts.
 
-The key pressed at the opening now has a complete route. A host event closes one matrix position. PIA0's output latch selects its column; the input sampler pulls its row low; a mutable bus read returns that level and may acknowledge an interrupt; the ROM scans and debounces it; type-ahead waits until those reads happened. A joystick shares the same input byte, but reaches its top bit through a DAC, mux, and comparator—or through resistance measured as time.
+Try one last pair of readings. Hold `A` and select PB1. Now release
+the key and press the first button on the right joystick. PA0 goes low
+either way. Write `$FF` to `$FF02` to deselect every column. The fire
+button still pulls the row low.
 
-The PIAs make these devices look like lines rather than abstractions. That is their lesson for emulator design: model the shared pins and side effects first, then let software construct keys, characters, axes, and buttons from them. In [Chapter 10, *The MC6847 VDG*](ch10-the-mc6847-vdg.md), another set of shared lines turns memory and PIA mode bits into a picture.
+A game that checks the button this way would wait forever if you gave
+the joystick a private register and left it out of the keyboard circuit.
+You can follow another set of shared pins into the display in [Chapter 10, *The MC6847 VDG: Text, Semigraphics, and PMODE*](ch10-the-mc6847-vdg.md).

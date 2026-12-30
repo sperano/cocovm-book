@@ -1,16 +1,14 @@
 # The Virtual Machine Manager
 
-A running virtual machine is easy to picture: a processor executes instructions, devices answer bus cycles, and a window turns the resulting framebuffer into light. A machine that is not running is less obvious. It still has a name, a model, memory, disks, a preferred display, and perhaps a frozen session waiting to continue. Those facts must survive application restarts without turning a directory of files into a small database that only one release can understand.
+Suspend a CoCo 3 at a BASIC prompt, close its window, and quit CoCoVM. When you start the application again, the manager shows the machine as **Suspended**. Open its TOML file and look for the word “Suspended.” Where did the manager get that label?
 
-CoCoVM's manager gives that dormant machine a durable identity. A human-readable TOML file describes what should be built at the next cold start. A separate data folder owns media and suspended state. Templates create independent machines rather than aliases. Downloaded assets are inventoried before the manager lets a first run proceed, while the separate NitrOS-9 archive is accepted only at a pinned SHA-256. The list then derives one of three lifecycle states—Powered Off, Running, or Suspended—from a live VM and a checkpoint file instead of trusting a stale status field.
-
-These details are what make CoCoVM feel like an appliance rather than a command that happens to accept a ROM path. By the end of this chapter, you will be able to trace a machine from its definition through start, suspend, resume, and shutdown; explain which files each transition owns; and see how the manager preserves data when parsing, downloading, copying, or closing fails.
+The file describes what to build at the next cold start. A separate data folder holds the disks and the checkpoint you wrote when you clicked **Suspend**. The manager uses that checkpoint and the presence of a live VM to decide which label you see. Try following those files through a cold start, a suspend, and a resume. The most interesting step comes when the manager has restored the machine but cannot delete the checkpoint.
 
 ## Two Roots, One Machine
 
 CoCoVM separates *configuration* from *data*. On Linux and macOS, `etcetera` selects XDG-style roots: `~/.config/cocovm` for configuration and `~/.local/share/cocovm` for data. macOS uses those paths deliberately rather than `~/Library/Application Support`, keeping the editable files where command-line users expect them. On Windows, the native strategy puts the application tree below `%APPDATA%\spe\cocovm`.
 
-The split is semantic. Configuration is small, editable, and meaningful without the files it names. Data may be large, binary, downloaded, or changed by a guest:
+Look under the configuration root for the first three entries below and under the data root for the rest.
 
 - `config.toml` holds global application settings.
 - `machines/<slug>.toml` holds one saved machine definition.
@@ -55,9 +53,13 @@ pub fn artifacts_root() -> Option<PathBuf> {
     paths::data_dir().map(|dir| dir.join("machines"))
 }
 ```
-*Listing 21-1. Definition files and machine artifacts occupy parallel roots, while relative media belongs to one slug (crates/coco-egui/src/machine_def.rs, lines 232–257, excerpted).*
+*Listing 21-1. Definition files and machine artifacts occupy parallel roots, while relative media belongs to one slug (`crates/coco-egui/src/machine_def.rs`, lines 232–257, excerpted).*
 
-The fallback in `resolve_media_path` deserves attention. If no home directory can be determined, a relative path remains relative to the process. The manager does not pretend this is enough for features that require durable storage: Suspend and Resume report that no data directory is available. A missing root is a condition to surface, not permission to scatter state beside the executable.
+Look at the `None` arm in Listing 21-1. Without a data root, a relative disk path resolves against the process's working directory. **Suspend** and **Resume** both report the missing directory because they need a permanent home for the checkpoint.
+
+For a definition you can edit, open [Appendix C, *Machine Definition File Reference*](appendix-c-machine-definition.md).
+Look for `disk0` in the example. Which table holds the disk in the
+floppy drive, and which holds the one on the server?
 
 ## A Definition Is Not a Core Configuration
 
@@ -114,7 +116,7 @@ pub struct MachineDef {
     pub unknown: toml::Table,
 }
 ```
-*Listing 21-2. The persisted DTO mirrors the file instead of exposing the core's runtime configuration as a file format (crates/coco-egui/src/machine_def.rs, lines 66–103, excerpted).*
+*Listing 21-2. The persisted DTO mirrors the file instead of exposing the core's runtime configuration as a file format (`crates/coco-egui/src/machine_def.rs`, lines 68–103, excerpted).*
 
 That boundary gives the loader one place to reject impossible combinations. `to_machine_config` converts the hardware values and invokes the core's validation before a VM is launched. Manager-specific checks run beside it. HDB-DOS requires a CoCo 3. DriveWire's Becker port cannot coexist with the Games Master Cartridge at `$FF41`. A Multi-Pak must contain exactly four slots, its switch must select slot 1 through 4, and at most one Deluxe RS-232 Pak may occupy the tree because all of them would decode the same ACIA at `$FF68`–`$FF6B`. DriveWire share names, named-object selection, and printer conflicts are checked as part of the same load surface.
 
@@ -140,7 +142,7 @@ fn merge_unknown(table: &mut toml::Table, unknown: &toml::Table) {
     }
 }
 ```
-*Listing 21-3. Unknown fields merge recursively into the freshly serialized known definition (crates/coco-egui/src/machine_def/io.rs, lines 162–177).*
+*Listing 21-3. Unknown fields merge recursively into the freshly serialized known definition (`crates/coco-egui/src/machine_def/io.rs`, lines 162–177).*
 
 The save itself writes a `.tmp` sibling and renames it over the definition. Unknown values are merged before serialization. Atomic replacement cannot make every filesystem failure disappear, but it prevents an interrupted write from leaving half a TOML document under the real name.
 
@@ -179,9 +181,10 @@ if let Err(e) = fs::remove_file(&path)
     let entry = &mut self.entries[index];
     if cold {
         let vm = entry.vm.as_mut().expect("cold resume launched a VM");
+        // The state file keeps the open print job; don't end it too.
         vm.suspend_drivewire_host();
         vm.stop_drivewire_host();
-        entry.vm = None;
+        entry.vm = None; // back to Suspended with the window closed
     }
     entry.launch_error = Some(format!("could not remove {}: {e}", path.display()));
     return;
@@ -200,7 +203,7 @@ entry
 entry.suspended = false;
 entry.launch_error = None;
 ```
-*Listing 21-4. Resume consumes the checkpoint before it announces Running, and a failed cleanup rolls a cold restore back to Suspended (crates/coco-egui/src/manager/lifecycle.rs, lines 275–319, excerpted).*
+*Listing 21-4. Resume consumes the checkpoint before it announces Running, and a failed cleanup rolls a cold restore back to Suspended (`crates/coco-egui/src/manager/lifecycle.rs`, lines 275–319, excerpted).*
 
 Stop is the power switch. For a Running machine it folds runtime, asks devices to stop, flushes dirty media, and drops the VM. The VM is dropped even if the final flush reports an error; the error remains on the row. For a Suspended machine, Stop must remove the checkpoint before it can call the machine Powered Off. If it cannot, the row stays Suspended and the user can retry rather than seeing a label that the next application launch would contradict.
 
@@ -208,12 +211,12 @@ Stop is the power switch. For a Running machine it folds runtime, asks devices t
 
 A template is a machine definition with one extra top-level `description` plus a media folder of its own. CoCoVM seeds four built-ins:
 
-- CoCo 3 Disk BASIC: 512K, RGB, an FD-502 with Disk BASIC 1.1, and a blank floppy.
-- CoCo 3 DriveWire (HDB-DOS): 512K, RGB, an FD-502 with HDB-DOS, and DriveWire enabled.
-- CoCo 2 Disk BASIC: 64K, the MC6847T1, an FD-502 with Disk BASIC 1.1, and a blank floppy.
-- NitrOS-9 EOU: a CoCo 3 whose boot floppy and VHD come from the downloaded Ease of Use images.
+- **CoCo 3 Disk BASIC**: 512K, RGB, an FD-502 with Disk BASIC 1.1, and a blank floppy.
+- **CoCo 3 DriveWire (HDB-DOS)**: 512K, RGB, an FD-502 with HDB-DOS, and DriveWire enabled.
+- **CoCo 2 Disk BASIC**: 64K, the MC6847T1, an FD-502 with Disk BASIC 1.1, and a blank floppy.
+- **NitrOS-9 EOU**: a CoCo 3 whose boot floppy and VHD come from the downloaded Ease of Use images.
 
-The first-ever manager list starts more conservatively. It creates only the two Disk BASIC machines because they can show something using the ordinary asset bundle and a new blank disk. DriveWire begins with no server disks, and NitrOS-9 requires its separate download.
+On first launch you see only the two Disk BASIC machines. Both can boot with the ordinary asset bundle and a blank disk. DriveWire starts with no server disks and NitrOS-9 needs a separate download.
 
 Starter-machine seeding is a small transaction. If the machines directory already exists—even when empty—the manager leaves it alone, so deleting every starter does not make them return. On a true first run it takes a lock, checks again, writes definitions into a sibling staging directory, creates their blank media, and renames the complete directory into place. A crash cannot leave a half-seeded `machines/` directory that suppresses the remaining starters on the next launch. The lock serializes two instances that start together.
 
@@ -251,7 +254,7 @@ pub(crate) fn def(self, created: Option<String>) -> MachineDef {
     def
 }
 ```
-*Listing 21-5. One constructor turns the four preset identities into ordinary machine definitions (crates/coco-egui/src/manager/presets.rs, lines 119–149, excerpted).*
+*Listing 21-5. One constructor turns the four preset identities into ordinary machine definitions (`crates/coco-egui/src/manager/presets.rs`, lines 120–149, excerpted).*
 
 Creating a machine from a template does not leave it coupled to the template. Relative media is copied into a newly claimed machine folder; absolute paths remain explicit shared references. A missing required file fails the copy, and cleanup removes the claimed destination. Folder traversal skips symlinked directories, preventing a link loop from turning a copy into an unbounded walk.
 
@@ -259,17 +262,17 @@ Creating a machine from a template does not leave it coupled to the template. Re
 
 `TODO(screenshot): Capture Settings with the Templates tab selected, all four built-in templates visible, and the rename and delete controls readable.`
 
-*Figure 21-5. The Templates tab after all four built-ins have been seeded.*
+*Figure 21-4. The Templates tab after all four built-ins have been seeded.*
 
-## Downloads That Either Arrive or Do Not
+## Checking the Downloads
 
-The first-run asset dialog appears when startup finds required files missing. Its bundle contains the installed ROM set, cartridge images, and welcome artwork. The download runs off the UI thread and streams a compressed tar archive into the asset directory while an atomic byte counter drives the progress bar. Connect and response-header timeouts bound the beginning of a request. During the body, a stall guard moves data through a bounded chunk channel and fails after 60 seconds without a byte; there is no fixed whole-download timeout that would punish a slow connection still making progress.
+The first-run asset dialog appears when startup finds required files missing. The general bundle contains system ROMs, cartridge images, and welcome artwork. A worker streams a compressed tar archive into the asset directory while the progress bar reads an atomic byte counter. Connection and response-header timeouts cover the beginning of the request. During the download a stall guard fails after 60 seconds without a byte. A slow connection can take as long as it needs if the bytes keep arriving.
 
 After extraction, the dialog runs the missing-assets inventory again. Success is not inferred from “the HTTP request returned OK.” If a newer build expects another ROM or cartridge manifest entry and an old bundle omits it, setup remains open with an error instead of closing and asking again on every launch.
 
-The NitrOS-9 Ease of Use images use a stricter, separate path. They are not in the general bundle. The New Machine dialog downloads the 58,226,559-byte EOU 1.0.1 archive into the NitrOS-9 template's media folder. A lock prevents two app instances from sharing the same partial names. Only `68EMU.dsk` and `68SDC.VHD` are retained; release notes and other archive entries are skipped.
+For NitrOS-9 Ease of Use, open **New Machine**. The dialog offers a separate download of the EOU archive. CoCoVM keeps the images in the template's media folder. The downloader tries to take an exclusive lock on `.download.lock` before writing the partial files. If locking fails, it logs a warning and proceeds without the lock. Only `68EMU.dsk` and `68SDC.VHD` are retained; release notes and other archive entries are skipped.
 
-Each selected image is first written with a `.part` suffix. A `HashingReader` feeds every byte—including the ZIP central directory after the last entry—into SHA-256. Only if the result equals the pinned digest are the two partial files renamed to their final names. A mismatch, missing member, extraction error, or rename error removes remaining partials. The two final renames are sequential rather than one filesystem transaction, so the next missing-file inventory remains the arbiter if the second rename fails.
+Each selected image is first written with a `.part` suffix. A `HashingReader` feeds every byte—including the ZIP central directory after the last entry—into SHA-256. Only if the result equals the pinned digest are the two partial files renamed to their final names. A mismatch, missing member, extraction error, or rename error removes remaining partials. What happens if the first rename succeeds and the second fails? The first image stays in place. The next time the dialog checks for missing files, it still finds the second one missing.
 
 ```rust,ignore
 pub(crate) fn unpack_eou(
@@ -304,7 +307,7 @@ pub(crate) fn unpack_eou(
     installed
 }
 ```
-*Listing 21-6. EOU images keep partial names until the complete streamed archive matches its pinned digest (crates/coco-egui/src/nitros9.rs, lines 126–156, excerpted).*
+*Listing 21-6. EOU images keep partial names until the complete streamed archive matches its pinned digest (`crates/coco-egui/src/nitros9.rs`, lines 126–156, excerpted).*
 
 > **Note:** The general bundle and the EOU archive make different promises. The bundle is checked by the expected files it installs; the EOU archive is checked byte-for-byte by a pinned SHA-256. ROM contents receive another, advisory validation in the manager.
 
@@ -326,7 +329,7 @@ This composition also explains why the ROM table shows separate Color BASIC and 
 
 `TODO(screenshot): Capture a selected machine's ROMs group with examples of Verified, unrecognized dump, differs from, missing, and optional-not-installed statuses visible if practical; otherwise show at least Verified, mismatch, and missing rows.`
 
-*Figure 21-6. The ROM table reports each image's role, resolved file, and manifest status before a cold start.*
+*Figure 21-5. The ROM table reports each image's role, resolved file, and manifest status before a cold start.*
 
 ## Previews Without a Wall of Textures
 
@@ -342,7 +345,7 @@ When no machine is selected, the right pane becomes a welcome surface. It choose
 
 `TODO(screenshot): Capture the manager at default size with three rows showing one Running machine with a live preview, one Suspended machine with its saved preview, and one Powered Off machine with a black preview; keep one row selected so its detail pane and status are visible.`
 
-*Figure 21-4. The manager derives three lifecycle labels and chooses a live, saved, or black preview for each one.*
+*Figure 21-6. The manager derives three lifecycle labels and chooses a live, saved, or black preview for each one.*
 
 ## Leaving Without Losing the Choice
 
@@ -352,7 +355,7 @@ Quitting the manager applies the same choice per Running machine. The root close
 
 Failures remain inside the dialog. Suspend errors leave the machine Running. Shutdown first preflights a media flush so an error does not throw away the VM that still owns dirty data. If later cleanup fails after Stop has already dropped a VM, the row changes to a retry-only shutdown choice. The manager approves application exit only when no failed choice remains.
 
-This retry model avoids two bad extremes. It does not ignore an error and quit, and it does not force the user to reconstruct which machines already completed their transition. Each successful choice disappears; each failed one retains its message and the action still needed.
+When you retry, you see only the machines that still need attention. Each row keeps its error message and the action you can take.
 
 ## One Configuration, Four Layers
 
@@ -363,6 +366,7 @@ Every configurable command-line parameter follows the same precedence:
 ```text
 command-line flag > environment variable > config.toml > built-in default
 ```
+*Listing 21-7. How the manager chooses a setting when several sources supply it (in order of priority).*
 
 Clap folds environment variables into the parsed CLI values, so `resolve` sees the first two layers as one `Option`. The code records whether that option was supplied in an `*_overridden` flag. This is not bookkeeping for its own sake. Suppose `COCOVM_LOG_LEVEL=debug` overrides a file containing `warn`. Saving an unrelated Settings field must not reconfigure the live subscriber to the file's lower-priority value. The dialog may update the file for a future launch, but an override-marked live value continues to win for this process.
 
@@ -399,7 +403,7 @@ pub(crate) fn resolve(cli: Cli, file: FileConfig) -> Config {
     }
 }
 ```
-*Listing 21-7. Resolution applies the same precedence independently and records which live settings came from a higher layer (crates/coco-egui/src/config.rs, lines 260–333, excerpted).*
+*Listing 21-8. Resolution applies the same precedence independently and records which live settings came from a higher layer (`crates/coco-egui/src/config.rs`, lines 260–334, excerpted).*
 
 The global file is stricter about typos than machine definitions: `deny_unknown_fields` makes an unknown setting a startup error. That difference matches the two formats. Machine definitions preserve forward-compatible neighboring data because users may move them between versions. A misspelled global key almost always means the requested application behavior would silently fail to happen.
 
@@ -411,12 +415,8 @@ Manager correctness lives in failure paths, so its tests do more than create a r
 
 Downloads are split so archive readers can be tested without a network. The stall guard receives controlled chunks and timeouts. In-memory ZIP fixtures test a valid EOU archive, wrong digests, missing images, and cleanup of partial files. ROM tests supply known, changed, unknown, and absent images. Thumbnail tests enforce decode and cache budgets. Headless UI tests then check the manager surfaces these states: settings, templates, ROM rows, lifecycle actions, and update notices.
 
-The most revealing lifecycle assertions concern absence. A failed Resume must not delete its only frozen copy. A Resume that cannot delete that copy must not say Running. A Stop that cannot discard it must not say Powered Off. A deleted built-in template must not return. A missing thumbnail must not become a repeated filesystem operation. The manager is convincing when the files and the label agree after the least convenient error, not only after a clean click.
+Look closely at the test for a failed checkpoint deletion. If the row says **Running** while the file is still on disk, the next launch will show **Suspended** again. A lifecycle test has to check the label you see now and the file the manager will find after a restart.
 
 ## The Machine Between Sessions
 
-The manager's job is to make a virtual machine continuous even though the process is not. The TOML definition supplies stable intent. The artifact directory supplies owned files. A checkpoint, rather than a stored word, makes Suspended durable. Atomic replacement and staged seeding narrow the windows in which a crash can leave ambiguity. Locks handle two instances, bounded caches handle a large library, and retryable dialogs keep a failed transition visible.
-
-Those mechanisms also establish a boundary. A definition is not live CPU state. A thumbnail is not the machine. A template is not its descendants. A ROM manifest warning is not a ban on modified software. Keeping each representation honest makes the manager easier to reason about and makes its failures recoverable.
-
-The frozen session itself is still a black box in this chapter. Chapter 22, *Save States*, opens `suspended.ccstate`, follows what serialization includes and excludes, and shows how ROMs, media, host handles, and scratch buffers find their way back into a running machine.
+You can now answer the question we started with. When you relaunch CoCoVM, the manager finds a definition under the configuration root and a checkpoint under the same slug in the data root. That checkpoint explains the **Suspended** label. [Chapter 22, *Save States*](ch22-save-states.md) opens `suspended.ccstate`, follows what serialization includes and excludes, and shows how ROMs, media, host handles, and scratch buffers find their way back into a running machine.

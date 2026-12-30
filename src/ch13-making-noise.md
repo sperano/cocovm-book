@@ -1,14 +1,14 @@
 # Making Noise: The DAC, the Beeper, and the Audio Pipeline
 
-At a BASIC prompt, `SOUND` produces a tone and `PLAY` turns a music string into notes. A sampled voice can come from a tight loop that writes changing values to `$FF20`. An Orchestra-90 cartridge can play two independent channels. These sound like three jobs for a sound chip, but the Color Computer does not have one. The first two use PIA pins, a six-bit digital-to-analog converter, a one-bit output, and an analog switch. The cartridge adds two more converters and relies on the CPU to keep time.
+Color BASIC gives you `SOUND` for a tone. Extended Color BASIC adds `PLAY` for a whole string of notes. A sampled voice can come from a tight loop that writes changing values to `$FF20`. An Orchestra-90 cartridge can play two independent channels. These sound like three jobs for a sound chip, but the Color Computer does not have one. The first two use PIA pins, a six-bit digital-to-analog converter, a one-bit output, and an analog switch. The cartridge adds two more converters and relies on the CPU to keep time.
 
 This sparse hardware makes audio an unusually revealing emulator problem. A register write is not merely a new value to collect at the end of a video field. Its exact cycle is part of the waveform. The host, meanwhile, asks for samples at a rate unrelated to the CoCo's clocks and keeps asking even when the desktop thread is late. A faithful route from PIA write to speaker therefore crosses three time domains: CPU cycles, a fixed internal sample grid, and the host audio device.
 
-By the end of this chapter, you can trace the CoCo's four-way sound multiplexer, explain why a six-bit DAC can play both notes and speech, and follow a cycle-stamped write through CoCoVM's grid, filters, resampler, bounded queue, and device callback. You can also see where the model deliberately smooths analog switching and host scheduling without hiding the underlying timing.
+Try raising the DAC level and lowering it again within a scanline. A sampler that sees only the last value misses the entire pulse. Follow both writes through CoCoVM and you can see which samples reach the speaker and what happens if the host runs out of samples.
 
 ## A Sound System Made from Spare Pins
 
-[Chapter 9, *The PIAs*](ch09-the-pias.md) introduced PIA1 port A as several pieces of hardware sharing one byte. Bits PA2 through PA7 drive a six-bit DAC. A value written to `$FF20` reaches those pins only where DDRA marks them as outputs; the DAC level is the pin value shifted down by two. PA0 and PA1 retain their cassette-input and serial-output jobs.
+[Chapter 9, *The PIAs: Keyboard, Joysticks, and the Lines Between*](ch09-the-pias.md) introduced PIA1 port A as several pieces of hardware sharing one byte. Bits PA2 through PA7 drive a six-bit DAC. A value written to `$FF20` reaches those pins only where DDRA marks them as outputs; the DAC level is the pin value shifted down by two. PA0 and PA1 retain their cassette-input and serial-output jobs.
 
 The DAC does not connect straight to the speaker. It is one input of an MC14529 analog multiplexer. PIA0 CA2 and CB2 choose the input, while PIA1 CB2 supplies SNDEN, the enable signal. The four selections in CoCoVM's model are:
 
@@ -26,7 +26,7 @@ PIA1 PB1 takes a shorter path. It is a single-bit sound output, usually called t
 ![The DAC, cassette, and cartridge feed an enabled four-way mux, while the beeper bypasses it on the way to the speaker.](images/fig-13-01-sound-circuit.svg)
 *Figure 13-1. The DAC, cassette, and cartridge feed an enabled four-way mux, while the beeper bypasses it on the way to the speaker.*
 
-This circuit rewards careful language. SNDEN does not mean “all sound enabled.” It controls the mux. PB1 remains connected, and a cartridge with its own output path may remain audible. Nor does selecting `%11` erase a stored DAC value. The PIA latch and the converter still hold it; the mux merely selects ground instead.
+Try lowering SNDEN while toggling PB1. You can still hear the beeper because SNDEN gates only the mux. A cartridge with its own output path may remain audible too. Nor does selecting `%11` erase a stored DAC value. The PIA latch and the converter still hold it; the mux merely selects ground instead.
 
 The model derives its inputs from actual PIA pins, not only output latches. That preserves the MC6821's direction rules. A bit left as an input cannot drive the DAC or beeper merely because software wrote a one into its hidden latch. The snapshot also reads both C2 outputs and the cartridge's current stereo latches:
 
@@ -46,13 +46,13 @@ fn snapshot_audio_inputs(&self) -> crate::audio::AudioInputs {
     }
 }
 ```
-*Listing 13-1. The audio snapshot observes PIA pin directions, mux controls, and cartridge latches (crates/coco-core/src/bus/audio_bridge.rs, lines 13–26).*
+*Listing 13-1. The audio snapshot observes PIA pin directions, mux controls, and cartridge latches (`crates/coco-core/src/bus/audio_bridge.rs`, lines 13–26).*
 
 The gain constants in `audio.rs` are part of the emulator's mix, not measurements of voltages at a particular physical speaker. Full-scale DAC and cartridge paths use 0.75, the beeper 0.25, and cassette playback 0.35. Those choices keep the paths in useful proportion and leave headroom for sources that add together. CoCoVM's comments tie the mux routing and transition behavior to MAME's `coco.cpp`; they do not claim that these normalized gains reproduce every analog component tolerance.
 
 ## Notes, Music, and Sample Loops
 
-BASIC's `SOUND` and `PLAY` commands expose this sparse circuit as notes and music. That software-facing abstraction does not add a timer or oscillator to the hardware: producing the waveform still requires timed software activity through the PIA. The abstraction is musical; the hardware remains a DAC and control lines.
+Color BASIC gives you `SOUND`. Extended Color BASIC adds `PLAY`. Both rely on the processor to time the waveform.
 
 That distinction explains why sound consumes processor time. There is no frequency register to program and leave running, no envelope unit, and no “note finished” interrupt. The CPU must create the transitions. A program doing other work either interleaves it with the waveform or accepts that the timing changes.
 
@@ -60,7 +60,7 @@ Digitized playback uses the same mechanism at a finer scale. A loop loads a samp
 
 The waveform is therefore encoded in two things: the values and the intervals between writes. Move a write by several CPU cycles and you move an edge. Sample only once at the end of a scanline and a pulse that rises and falls within that line disappears completely. That was the aliasing defect that led to CoCoVM's present audio grid.
 
-The PIA's shared duties can also disturb careless playback. CA2 and CB2 select joystick inputs as well as sound-mux inputs. Joystick polling may switch the mux while a sound is under way. SNDEN lets software inhibit the switch. CoCoVM follows MAME's model by holding the prior output while inhibited; turning “disabled” into zero instead would create a click.
+You may hear the joystick routines at work during playback. CA2 and CB2 select joystick inputs as well as sound-mux inputs. Joystick polling may switch the mux while a sound is under way. SNDEN lets software inhibit the switch. CoCoVM follows MAME's model by holding the prior output while inhibited; turning “disabled” into zero instead would create a click.
 
 ## Holding and Crossing Between Sources
 
@@ -87,7 +87,7 @@ if self.fade_sample < fade_samples {
     self.output = target_level;
 }
 ```
-*Listing 13-2. Inhibition holds the mux output, while a source change starts a 0.5 ms linear crossfade (crates/coco-core/src/audio.rs, lines 99–115).*
+*Listing 13-2. Inhibition holds the mux output, while a source change starts a 0.5 ms linear crossfade (`crates/coco-core/src/audio.rs`, lines 99–115).*
 
 The first sample after constructing a live machine starts from an initialized, inhibited mux. Restored older snapshots use the type's default path, which adopts the first source immediately; the comment records this compatibility choice. The transition state itself is serialized, so a current snapshot can resume partway through a fade rather than introducing a new edge.
 
@@ -95,7 +95,7 @@ After the mux, `mix_direct` adds always-connected sources. The beeper adds the s
 
 ## Four Samples Across Every Scanline
 
-[Chapter 8, *Keeping Time*](ch08-keeping-time.md) showed that CoCoVM finishes each scanline at a definite CPU cycle. Audio uses that boundary as a convenient grid, but no longer as its only observation point. Every write that may alter a latched sound input calls `note_audio_write`. The bus takes a fresh `AudioInputs` snapshot, compares it with the previous snapshot, and records an `AudioEvent` only if something changed. Each event carries the completed write's `cycle_clock` value and the state from that cycle onward.
+[Chapter 8, *Keeping Time: Clocks, Scanlines, and Interrupts*](ch08-keeping-time.md) showed that CoCoVM finishes each scanline at a definite CPU cycle. Audio uses that boundary as a convenient grid, but no longer as its only observation point. Every write that may alter a latched sound input calls `note_audio_write`. The bus takes a fresh `AudioInputs` snapshot, compares it with the previous snapshot, and records an `AudioEvent` only if something changed. Each event carries the completed write's `cycle_clock` value and the state from that cycle onward.
 
 At the right edge of the line, `flush_line_audio` divides the actual cycle span into four slots. Four times the NTSC line rate is about 62.9 kHz. The exact rate follows the configured number of lines per field and field rate, so PAL and NTSC do not share a magic sample-rate literal.
 
@@ -131,7 +131,7 @@ for k in 0..u64::from(audio::OVERSAMPLE) {
 self.audio_line_inputs = self.bus.audio_inputs;
 self.bus.audio_events.clear();
 ```
-*Listing 13-3. Each slot replays preceding events, samples generator sources, and appends one stereo frame (crates/coco-core/src/machine/audio.rs, lines 33–57).*
+*Listing 13-3. Each slot replays preceding events, samples generator sources, and appends one stereo frame (`crates/coco-core/src/machine/audio.rs`, lines 33–57).*
 
 The actual line span matters because CPU scheduling can leave neighboring lines with different cycle counts. Integer division places each slot relative to that span instead of assuming every line is identical. This is *grid quantization*: an edge lands on the first grid boundary at or after its timestamp rather than at an arbitrary host sample. Four slots cannot reproduce every CPU-cycle edge, but they retain sub-scanline structure at a manageable fixed rate.
 
@@ -177,7 +177,7 @@ loop {
 self.prev = input[n - 1];
 self.pos -= n as f64;
 ```
-*Listing 13-4. The resampler carries a fractional position and the prior frame across producer batches (crates/coco-egui/src/audio.rs, lines 141–158).*
+*Listing 13-4. The resampler carries a fractional position and the prior frame across producer batches (`crates/coco-egui/src/audio.rs`, lines 141–157).*
 
 The processed device-rate frames enter a `Mutex<VecDeque<[f32; 2]>>`. Its logical capacity is 250 ms at the device rate. If a producer batch would exceed that limit, `enqueue` drops the oldest queued frames before appending the newest ones. The choice bounds latency and memory: after the UI falls behind, the speaker catches up to current emulated time instead of playing an ever-growing backlog.
 
@@ -203,7 +203,7 @@ for frame in data.chunks_mut(self.channels) {
     self.write_frame(frame);
 }
 ```
-*Listing 13-5. An underrun decays the held frame instead of jumping directly to zero (crates/coco-egui/src/audio/stream.rs, lines 66–78, instrumentation omitted).*
+*Listing 13-5. An underrun decays the held frame instead of jumping directly to zero (`crates/coco-egui/src/audio/stream.rs`, lines 66–78, instrumentation omitted).*
 
 This is damage control, not a substitute for continuous production. The September 2026 audio measurements show why the distinction matters. Reusing core and producer buffers removed their warmed-up allocation traffic and raised measured headless DAC and cartridge throughput. The native runs retained about 60 fields per second per VM and observed no queue overflow. They still recorded missing frames in foreground playback, and the report explicitly says that its short captures do not establish glitch-free audio.
 
@@ -232,13 +232,15 @@ fn sound_levels(&self) -> (f32, f32) {
     )
 }
 ```
-*Listing 13-6. The Orchestra-90's two write-only latches become independent normalized channels (crates/coco-core/src/orch90.rs, lines 80–86 and 96–104).*
+*Listing 13-6. The Orchestra-90's two write-only latches become independent normalized channels (`crates/coco-core/src/orch90.rs`, lines 80–86 and 96–104).*
 
 The latches hold between writes and hard-pan: a full left latch with a zero right latch produces left-only output. They are always connected to their cartridge output, independent of SNDEN and the internal mux. In a Multi-Pak Interface, analog sound is common to all slots, so a held Orchestra-90 level remains on the wire even when another slot is selected. Its fully decoded `$FF7A` and `$FF7B` writes also reach the cartridge regardless of the MPI switch position.
 
-CoCoVM's model follows MAME's Orchestra-90 device and the hardware reference named in its source comment. It also ties CART* to Q for autostart, reusing the ordinary ROM Pak mechanism. The test suite can therefore check more than two struct fields: a synthetic cartridge program boots at `$C000`, writes marker values into both latches, and produces audible machine samples.
+CoCoVM's model follows MAME's Orchestra-90 device and the hardware reference named in its source comment. It also ties `CART*` to Q for autostart, reusing the ordinary ROM Pak mechanism. The test suite can therefore check more than two struct fields: a synthetic cartridge program boots at `$C000`, writes marker values into both latches, and produces audible machine samples.
 
 TODO(screenshot): Capture a running CoCoVM machine with an Orchestra-90 inserted and the **Orchestra-90** level-meter window open, showing different nonzero values in the left and right bars; crop to the VM and meter windows as Figure 13-4.
+
+*Figure 13-4. The Orchestra-90 meters show different levels on the two channels.*
 
 The meter reads the raw latch bytes, not filtered host output. That is useful when debugging cartridge software: a stationary bar means the CPU stopped changing the corresponding DAC even if the audio pipeline is still fading or playing queued frames.
 
@@ -256,4 +258,4 @@ The performance fixture has its own important test: it verifies that the synthet
 
 Together these tests establish the digital model at the pinned commit. They do not verify the chosen normalized gains against a physical CoCo's speaker voltage, nor do the retained performance captures prove uninterrupted playback on every host. Those limits stay visible because audio can sound plausible while being wrong in timing, routing, or evidence.
 
-The CoCo's ordinary sound hardware is a lesson in making timing do the work that dedicated silicon does elsewhere. A six-bit latch becomes notes or speech because the CPU changes it at meaningful instants. CoCoVM preserves those instants first as events, then as a denser grid, and only afterward adapts them to host time. The next chapter keeps the same pipeline but attaches devices that generate sound on their own: programmable tone and speech chips whose clocks continue after the CPU stops writing.
+A delay loop sets the pitch of a note and the speed of a recorded voice. In both cases, the time of each write matters as much as the value. CoCoVM preserves those instants first as events, then as a denser grid, and only afterward adapts them to host time. [Chapter 14, *Sound Chips and Synthetic Speech*](ch14-sound-chips-and-synthetic-speech.md) keeps the same pipeline but attaches devices that generate sound on their own: programmable tone and speech chips whose clocks continue after the CPU stops writing.

@@ -1,4 +1,4 @@
-# MC6809 Opcode Map and Cycle Table
+# Appendix B. MC6809 Opcode Map and Cycle Table
 
 The debugger shows `$A6 $84` at PC. One step loads A from the address in X
 and charges four cycles. Change the second byte to `$00` and you still
@@ -7,6 +7,10 @@ read from X. Where does the fifth cycle come from?
 The *postbyte* selects the indexed form. `$84` means `,X`. The five-bit
 offset in `$00` happens to be zero, and the core charges one cycle to
 add it. When a trace differs by a cycle, keep the operand bytes handy.
+
+For the registers and flags an instruction can change, see
+[Chapter 4, *The MC6809 Programmer's Model*](ch04-the-mc6809-programmers-model.md). To check a result against a trace,
+see [Chapter 6, *Trusting the CPU*](ch06-trusting-the-cpu.md).
 
 ## Reading the map
 

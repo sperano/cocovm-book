@@ -23,10 +23,9 @@ trace ring without changing the program by accident.
 
 ## A Workbench Beside the Screen
 
-The debugger is an early feature at the pinned revision. It is compiled only
-when the `debug-ui` Cargo feature is enabled; the README says release builds do
-not yet include it. In such a build, the VM toolbar's **Debug** tile or the
-Debugger hotkey—Command-D on macOS and Control-D elsewhere—opens it. Closing
+To open the debugger, build with the `debug-ui` Cargo feature. The release
+packages omit the window. With the feature enabled, click **Debug** on the
+VM toolbar or press `Command-D` on macOS or `Control-D` elsewhere. Closing
 the window does not discard its breakpoints, watchpoints, or trace. Those
 belong to the per-VM `DebuggerPanel`, not to an egui window frame.
 
@@ -59,7 +58,7 @@ single, understandable action. Reads remain live because the frontend samples
 them between fields.
 
 The Registers panel routes a write to S through `MC6809::load_s` rather than
-assigning the field directly. As [Chapter 4](ch04-the-mc6809-programmers-model.md)
+assigning the field directly. As [Chapter 4, *The MC6809 Programmer's Model*](ch04-the-mc6809-programmers-model.md)
 explains, loading S arms the processor's NMI handling. A debugger edit must
 preserve that architectural consequence. The Memory panel uses `Machine::poke`
 for a logical edit so the current mapping and device decode still apply;
@@ -91,7 +90,7 @@ pub fn peek(&self, addr: u16) -> u8 {
     self.ram[p]
 }
 ```
-*Listing 23-1. Side-effect-free inspection follows the same top-level decode as a CPU read (crates/coco-core/src/bus/peek.rs, lines 23–40).*
+*Listing 23-1. Side-effect-free inspection follows the same top-level decode as a CPU read (`crates/coco-core/src/bus/peek.rs`, lines 24–40).*
 
 Pure RAM and ROM are straightforward. I/O needs a policy for each device. The
 PIA's twin computes the port value from output, DDR, and input pins without
@@ -131,7 +130,7 @@ Disassembly panel can therefore mark the line the CPU will execute next.
 
 The run loop executes one CPU unit at a time through
 `Machine::step_instruction`. A unit is normally one retired instruction, but a
-cartridge can hold HALT* and consume a cycle without retiring one. After each
+cartridge can hold `HALT*` and consume a cycle without retiring one. After each
 unit, the loop checks for a watch hit and a completed video field. The field
 boundary matters because the frontend still owns presentation, input, audio,
 and scheduling one field at a time.
@@ -175,7 +174,7 @@ fn run_loop(&mut self, m: &mut Machine, max_instructions: u64) -> (StopReason, u
     (StopReason::Step, max_instructions)
 }
 ```
-*Listing 23-2. The run loop checks PC before execution and access results after it (crates/coco-core/src/debug.rs, lines 363–399, excerpted).*
+*Listing 23-2. The run loop checks PC before execution and access results after it (`crates/coco-core/src/debug.rs`, lines 363–399, excerpted).*
 
 The `i > 0` guard is the small detail that makes Continue work. A breakpoint
 parks PC at its own address. If the next call checked that address before doing
@@ -220,7 +219,7 @@ pub fn run_until_counted(
     result
 }
 ```
-*Listing 23-3. A run lends the bus an enabled-only watch table and takes it back on return (crates/coco-core/src/debug.rs, lines 352–361).*
+*Listing 23-3. A run lends the bus an enabled-only watch table and takes it back on return (`crates/coco-core/src/debug.rs`, lines 352–361).*
 
 Before each CPU unit, the loop clears the previous hit. `SystemBus::read` and
 `write` first test whether the option is present; only then do they look up the
@@ -228,8 +227,11 @@ address and direction. `note_watch` keeps the first matching access within the
 unit. This choice makes a stop reproducible when one instruction touches the
 same watched range several times. The instruction completes, then the debugger
 reports that first access and increments the corresponding watchpoint's count.
-The resulting PC is therefore the instruction after the access, unlike a
-breakpoint's pre-instruction PC.
+Look at PC after a watchpoint fires. It tells you where the processor
+will go next. A call may already have taken it a long way
+from the instruction that touched the address. To find that instruction,
+use the MCP tools. Enable tracing with `set_trace` before you run and call `get_trace` with
+`count` set to 1 when you stop.
 
 The Memory panel highlights enabled logical watchpoints and lists their
 directions and hit counts. Physical RAM has no watchpoint gutter because the
@@ -243,7 +245,7 @@ Stopping the VM enables six motion commands. They do not all mean “execute one
 instruction.” Each encodes a useful debugging question.
 
 **Step In** calls `step_instruction` until a real instruction retires, skipping
-HALT* cycles. **Step Field** runs the existing machine field loop once. **Step
+`HALT*` cycles. **Step Field** runs the existing machine field loop once. **Step
 Scanline** advances until the scanline changes or the field wraps. These are
 direct operations under the user's control, so they ignore configured
 breakpoints.
@@ -266,7 +268,7 @@ Every path is bounded. A direct step may try at most 2,000,000 CPU units.
 Temporary-breakpoint runs chain at most 1,000 calls to a 200,000-unit core
 budget, returning through field boundaries between calls. These are safety
 limits, not timing claims about the CoCo. Their job is to return control to the
-desktop when a cartridge holds HALT*, a callee never returns, or the cursor
+desktop when a cartridge holds `HALT*`, a callee never returns, or the cursor
 address is unreachable.
 
 Temporary breakpoints also expose a useful distinction. The core's
@@ -282,7 +284,7 @@ Breakpoints are excellent when you know where to stop. The trace ring helps
 when the interesting question is how the CPU arrived there. Tracing is off by
 default because capturing nine registers for every retired instruction has a
 cost. When enabled, the debugger snapshots PC, A, B, X, Y, U, S, DP, and CC
-before each instruction. HALT* cycles produce no entry because no instruction
+before each instruction. `HALT*` cycles produce no entry because no instruction
 retired.
 
 The default ring capacity is 1,024 entries. Once full, it removes the oldest
@@ -311,7 +313,7 @@ fn push_trace(&mut self, entry: TraceEntry) {
     self.trace.push_back(entry);
 }
 ```
-*Listing 23-4. Trace export uses the same line format as the standalone comparison tool (crates/coco-core/src/debug.rs, lines 316–337, excerpted).*
+*Listing 23-4. Trace export uses the same line format as the standalone comparison tool (`crates/coco-core/src/debug.rs`, lines 316–337, excerpted).*
 
 Each exported line begins with PC and then prints the eight remaining register
 values in a fixed hexadecimal layout. It matches the `examples/trace.rs`
@@ -332,7 +334,7 @@ MMU task maps, and the active task.
 For each PIA, the panel separates output latch, DDR, control register, input
 latch, and C1 flag for ports A and B. That separation matters when a port byte
 looks wrong: the value driven on an output pin is not the same thing as the
-latched input. The final line shows whether HALT* is asserted, whether CART* is
+latched input. The final line shows whether `HALT*` is asserted, whether `CART*` is
 tied to Q, and whether a cartridge NMI is pending.
 
 `TODO(screenshot): Build CoCoVM with debug-ui, run a CoCo 3 configuration with a cartridge attached, and capture the Hardware panel expanded far enough to show the video summary, INIT0 and INIT1 decodes, IRQ/FIRQ and timer rows, both MMU tasks, both PIA tables, and the cartridge-line row.`
@@ -347,7 +349,7 @@ write operation.
 
 ## One Debugger, Two Surfaces
 
-Chapter 24 adds remote tools, but their debug state is not a second debugger.
+[Chapter 24, *Driving the Machine from Outside: The MCP Server*](ch24-the-mcp-server.md) adds remote tools, but their debug state is not a second debugger.
 `DebuggerPanel` owns one core `Debugger`. The window edits it directly, and the
 MCP handlers borrow the same object through accessors. A breakpoint created by
 `set_breakpoint` appears in the Disassembly and Controls panels. A watchpoint
@@ -385,7 +387,7 @@ pub(crate) fn start_break_run(
     Ok(())
 }
 ```
-*Listing 23-5. MCP borrows the panel's debugger and adds bounded remote-run state around it (crates/coco-egui/src/debugger/remote.rs, lines 23–52, excerpted).*
+*Listing 23-5. MCP borrows the panel's debugger and adds bounded remote-run state around it (`crates/coco-egui/src/debugger/remote.rs`, lines 24–52, excerpted).*
 
 A remote run has limits that an interactive Continue does not need: a field
 count and an optional CPU-unit count. The next core call is shortened when
@@ -437,9 +439,7 @@ Sound/Speech Cartridge's TMS7040 through that cartridge's separate facilities.
 These are explicit limits, not invitations to make a destructive read for a
 prettier panel.
 
-The result is a debugger that stays beside the machine rather than becoming
-part of it. A breakpoint changes the host's `running` flag, not guest memory. A
-watch table exists only for the duration of a run. A view either peeks, reads
-raw owned state, or admits that the device cannot answer safely. In the next
-chapter, that same separation lets an outside client drive the VM through MCP
-without giving up the rules that make local debugging trustworthy.
+Try a watchpoint on a PIA port. You can leave the Memory panel open on
+that address for as long as you like without adding a hit. When the count
+changes, you know the guest touched the port. In [Chapter 24](ch24-the-mcp-server.md) you'll
+use MCP to ask for the same evidence from outside the window.

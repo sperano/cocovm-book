@@ -1,10 +1,10 @@
 # Sound Chips and Synthetic Speech
 
-The CoCo's built-in audio hardware stops when its processor stops feeding it. Insert a Games Master Cartridge, however, and three square waves and a noise source continue after the MC6809E returns to drawing the game. Insert a Sound/Speech Cartridge and the machine gains another programmable sound generator, a speech processor, 2 KiB of RAM, and an entire second computer whose firmware accepts English text.
+Stop writing to the CoCo's built-in DAC and it holds the last level you sent it. Insert a Games Master Cartridge, however, and three square waves and a noise source continue after the MC6809E returns to drawing the game. Insert a Sound/Speech Cartridge and the machine gains another programmable sound generator, a speech processor, 2 KiB of RAM, and an entire second computer whose firmware accepts English text.
 
 These cartridges change the emulation problem. A DAC latch can be sampled as state, but an oscillator has phase and must advance with time. The Sound/Speech Cartridge adds two more clocks, a byte-level handshake, signals shared across an eight-bit microcontroller's ports, and a speech filter whose program counter advances in *bits*. The host sees two registers. Behind them is a small multiprocessing system.
 
-By the end of this chapter, you can follow a note from a PSG register to an audio sample, explain why `$FF41` cannot safely belong to two devices at once, trace a host byte through the Sound/Speech Cartridge's TMS7040 firmware, and follow an allophone through the SP0256's microsequencer and lattice filter. You will also see why CoCoVM executes the firmware instead of replacing it with a command parser, and how tests verify a voice without requiring a loudspeaker.
+Try following one write to `$FF41` and another to `$FF7E`. The first can change the period of a tone. The second interrupts a processor that has to run firmware before you hear a thing. You can trace both paths to the speaker and check the timing without listening to the result.
 
 ## Counters That Make Music
 
@@ -42,7 +42,7 @@ pub fn write(&mut self, data: u8) {
     // ...
 }
 ```
-*Listing 14-1. LATCH/DATA and DATA-only bytes update the SN76489A's selected register (crates/coco-core/src/sn76489.rs, lines 150–166).*
+*Listing 14-1. LATCH/DATA and DATA-only bytes update the SN76489A's selected register (`crates/coco-core/src/sn76489.rs`, lines 150–166 and 195, excerpted).*
 
 The noise channel replaces the flip-flop with a linear-feedback shift register. Two control bits select fixed shift rates or a rate derived from tone channel 2. Another bit selects periodic or white noise. Writing the noise-control register reseeds the shift register, making the resulting sequence deterministic. CoCoVM implements the SN76489**A** constants: a 17-bit feedback mask, taps `$04` and `$08`, and non-inverted output. The source comment records MAME's white-noise, phase, and periodic-noise verification for that variant and warns that the plain SN76489 uses different constants.
 
@@ -82,15 +82,15 @@ fn reset(&mut self) {
     self.rom.reset();
 }
 ```
-*Listing 14-2. The GMC routes `$FF41` to its PSG, emits centered mono, and leaves the chip running across a warm reset (crates/coco-core/src/cart/gmc.rs, lines 68–89).*
+*Listing 14-2. The GMC routes `$FF41` to its PSG, emits centered mono, and leaves the chip running across a warm reset (`crates/coco-core/src/cart/gmc.rs`, lines 68–89).*
 
-The reset behavior is easy to miss. The SN76489A has no reset pin on this board, so a machine reset resets the ROM bank latch but not the PSG. A sustained note can therefore continue until software programs silence. At power-on, all four attenuation registers contain zero, their loudest value, so software normally initializes the chip before exposing its output.
+Try a warm reset while the cartridge is playing. The ROM bank latch returns to bank 0, but the SN76489A has no reset pin. A sustained note can therefore continue until software programs silence. At power-on, all four attenuation registers contain zero, their loudest value, so software normally initializes the chip before exposing its output.
 
-CoCoVM mixes the GMC's result as an autonomous generator. [Chapter 13, *Making Noise*](ch13-making-noise.md) showed that generator sources advance once per internal audio-grid slot, even without a CPU register write. The PSG carries fractional clock ticks between samples, preserving pitch when the audio grid and 4 MHz crystal do not divide evenly.
+CoCoVM mixes the GMC's result as an autonomous generator. [Chapter 13, *Making Noise: The DAC, the Beeper, and the Audio Pipeline*](ch13-making-noise.md) showed that generator sources advance once per internal audio-grid slot, even without a CPU register write. The PSG carries fractional clock ticks between samples, preserving pitch when the audio grid and 4 MHz crystal do not divide evenly.
 
-The cartridge's routing contains a known hardware uncertainty. MAME sends the PSG directly to a speaker device and leaves its ordinary cartridge-sound mux input unimplemented. Lacking an independent schematic that settles the physical SND-pin wiring, CoCoVM keeps that behavior and makes the GMC audible independently of SNDEN. This is a stated reference choice, not a claim that the real analog path has been measured.
+The cartridge's routing contains a known hardware uncertainty. MAME sends the PSG directly to a speaker device and leaves its ordinary cartridge-sound mux input unimplemented. Lacking an independent schematic that settles the physical SND-pin wiring, CoCoVM keeps that behavior and makes the GMC audible independently of SNDEN. The physical routing remains unverified.
 
-There is also a digital collision: DriveWire's Becker port uses `$FF41` as its status register and `$FF42` as its data register. When Becker support is enabled, its decoding takes precedence and swallows writes to `$FF41`, shadowing the PSG. CoCoVM preserves that bus ordering and prevents both devices from being enabled in the user interface. Letting both consume the byte would invent hardware behavior and make software results depend on an emulator-only fan-out.
+If the cartridge falls silent, check the address map in [Chapter 18, *Hard Disks and DriveWire*](ch18-hard-disks-and-drivewire.md). DriveWire's Becker port uses `$FF41` as its status register and `$FF42` as its data register. When Becker support is enabled, its decoding takes precedence and swallows writes to `$FF41`, shadowing the PSG. CoCoVM preserves that bus ordering and prevents both devices from being enabled in the user interface. Letting both consume the byte would invent hardware behavior and make software results depend on an emulator-only fan-out.
 
 ## A Computer Behind Two Registers
 
@@ -126,11 +126,14 @@ fn write_port_c(&mut self, val: u8) {
     if val & pc::AY_CS == 0 {
         let bdir = val & pc::RAM_RW_BDIR != 0;
         let bc1 = val & pc::A8_BC1 != 0;
-        if bdir && bc1 { self.ay.write_address(data); }
-        if bdir && !bc1 { self.ay.write_data(data); }
+        if bdir && bc1 {
+            self.ay.write_address(data);
+        }
+        if bdir && !bc1 {
+            self.ay.write_data(data);
+        }
     }
-    if old & pc::ALD != 0 && val & pc::ALD == 0
-        && data < ALLOPHONE_COUNT {
+    if old & pc::ALD != 0 && val & pc::ALD == 0 && data < ALLOPHONE_COUNT {
         self.sp0256.ald_write(data);
     }
     if old & pc::BUSY == 0 && val & pc::BUSY != 0 {
@@ -139,9 +142,9 @@ fn write_port_c(&mut self, val: u8) {
     self.board.port_c = val;
 }
 ```
-*Listing 14-3. A port C write decodes RAM, AY, speech, and handshake signals in board order (crates/coco-core/src/ssc/board.rs, lines 127–151).*
+*Listing 14-3. A port C write decodes RAM, AY, speech, and handshake signals in board order (`crates/coco-core/src/ssc/board.rs`, lines 127–151).*
 
-The AY uses BDIR and BC1 as a tiny bus protocol. Both high selects an address; BDIR high and BC1 low writes data. For a read, BDIR is low and BC1 high, and port D obtains the selected register. The same RAM R/W* line serves as BDIR, while port C bit 0 serves as both RAM A8 and BC1. Hardware economy turns two independent-looking devices into one carefully sequenced dance.
+The AY uses BDIR and BC1 as a tiny bus protocol. Both high selects an address; BDIR high and BC1 low writes data. For a read, BDIR is low and BC1 high, and port D obtains the selected register. The same RAM R/W* line serves as BDIR, while port C bit 0 serves as both RAM A8 and BC1. To change an AY register, the firmware must also choose what each of those shared pins does to RAM.
 
 The SP0256 accepts an allophone when ALD* falls and port D is below 64, the size of the AL2 ROM's jump table. The chip's LRQ line tells the microcontroller when the one-command latch is available. On this board LRQ also reaches TMS7040 INT1. Host activity arrives on INT3. The firmware can sleep in `IDLE` and wake for either side of its job.
 
@@ -161,8 +164,8 @@ One `TMS7040::step` performs a reset sequence, interrupt entry, or instruction a
 
 The two processors are not run on host threads. The machine advances the cartridge by a number of CoCo E-cycles, and the cartridge converts that into a budget for the TMS7040. Both chips share a crystal relationship that makes one TMS7040 CPU cycle equal one CoCo E-cycle. The firmware executes whole instructions until the budget is no longer positive. If the last instruction overshoots, the negative balance carries into the next call.
 
-![Each machine time slice adds CoCo E-cycles to a TMS7040 budget; complete firmware steps consume it, and any overshoot carries forward.](images/fig-14-04-tms-timeslice.svg)
-*Figure 14-4. Each machine time slice adds CoCo E-cycles to a TMS7040 budget; complete firmware steps consume it, and any overshoot carries forward.*
+![Each machine time slice adds CoCo E-cycles to a TMS7040 budget; complete firmware steps consume it, and any overshoot carries forward.](images/fig-14-03-tms-timeslice.svg)
+*Figure 14-3. Each machine time slice adds CoCo E-cycles to a TMS7040 budget; complete firmware steps consume it, and any overshoot carries forward.*
 
 ```rust,ignore
 fn run_firmware(&mut self) {
@@ -184,7 +187,7 @@ fn run_firmware(&mut self) {
     }
 }
 ```
-*Listing 14-4. The cartridge spends an E-cycle budget on complete firmware steps and carries the overshoot (crates/coco-core/src/ssc.rs, lines 242–259).*
+*Listing 14-4. The cartridge spends an E-cycle budget on complete firmware steps and carries the overshoot (`crates/coco-core/src/ssc.rs`, lines 242–259).*
 
 After the firmware runs, the cartridge advances the AY by twice the E-cycle count and the SP0256 by the original count. This order lets port strobes issued by firmware take effect before the sound chips consume the interval. It then refreshes INT1 in case the speech processor raised a new load request.
 
@@ -198,8 +201,8 @@ The SP0256-AL2 does not store sampled words. Its 2 KiB ROM contains compact prog
 
 The program counter is measured in bits because operand fields are bit-packed rather than byte-aligned. Microinstructions load amplitude, pitch period, repeat count, and twelve filter coefficients; change modes; jump or call; pause; or return to the halted state. A one-deep return stack is enough for the ROM's control flow. When the previous command has been accepted, LRQ rises. SBY rises only when the sequencer has halted with nothing pending.
 
-![The SP0256 turns an allophone address into bit-packed filter parameters, excitation, twelve lattice-filter poles, and a 10 kHz sample stream.](images/fig-14-03-sp0256-pipeline.svg)
-*Figure 14-3. The SP0256 turns an allophone address into bit-packed filter parameters, excitation, twelve lattice-filter poles, and a 10 kHz sample stream.*
+![The SP0256 turns an allophone address into bit-packed filter parameters, excitation, twelve lattice-filter poles, and a 10 kHz sample stream.](images/fig-14-04-sp0256-pipeline.svg)
+*Figure 14-4. The SP0256 turns an allophone address into bit-packed filter parameters, excitation, twelve lattice-filter poles, and a 10 kHz sample stream.*
 
 At the synthesis stage, a nonzero period produces voiced excitation: an impulse followed by zeros until the next pitch period. A zero period selects unvoiced excitation from a 15-bit noise shift register. The amplitude scales either source. Interpolation fields can change amplitude and period between repeats instead of making every block stationary.
 
@@ -216,7 +219,7 @@ for stage in 0..STAGES {
 }
 Some(samp.clamp(LIMIT_MIN, LIMIT_MAX) << OUTPUT_SHIFT)
 ```
-*Listing 14-5. Six two-delay lattice stages implement the SP0256's twelve-pole filter (crates/coco-core/src/sp0256/lpc.rs, lines 191–199).*
+*Listing 14-5. Six two-delay lattice stages implement the SP0256's twelve-pole filter (`crates/coco-core/src/sp0256/lpc.rs`, lines 191–199).*
 
 The speech chip has its own 3.12 MHz crystal and emits one sample every 312 clocks: exactly 10 kHz. `SP0256::step` converts CoCo E-cycles to that rate with an integer accumulator, so the sequencer and status lines advance even when no host audio device is open. `output` linearly interpolates between the two most recent 10 kHz samples at the current fractional phase. The source calls this a cheap stand-in for the board's RC low-pass filter; it is another explicit analog approximation.
 
@@ -231,8 +234,7 @@ First, a one-pole high-pass filter removes DC. That matters because an AY channe
 Two thresholds add hysteresis. An envelope above 0.05 becomes active; it must fall below 0.01 to become quiet again. Values between retain the previous state. Without that gap, status bit 5 would chatter as a decaying note crossed one threshold from sample to sample.
 
 ```rust,ignore
-let y = HPF_ALPHA *
-    (self.sac_hpf_prev_out + x - self.sac_hpf_prev_in);
+let y = HPF_ALPHA * (self.sac_hpf_prev_out + x - self.sac_hpf_prev_in);
 self.sac_hpf_prev_in = x;
 self.sac_hpf_prev_out = y;
 
@@ -250,9 +252,9 @@ if self.sac_envelope > THRESH_ON {
     self.sac_sound_active = false;
 }
 ```
-*Listing 14-6. High-pass filtering, rectification, asymmetric integration, and hysteresis produce the activity flag (crates/coco-core/src/ssc/sac.rs, lines 31–47).*
+*Listing 14-6. High-pass filtering, rectification, asymmetric integration, and hysteresis produce the activity flag (`crates/coco-core/src/ssc/sac.rs`, lines 31–47).*
 
-The constants come from MAME's circuit model, whose update cadence is around 44.1 kHz. CoCoVM calls it on the roughly 62.9 kHz internal audio grid introduced in Chapter 13. The source describes that rate as close enough for the same constants and notably closer than the old once-per-scanline rate. This is not a claim that the emulation derives component values from a physical schematic.
+The constants come from MAME's circuit model, whose update cadence is around 44.1 kHz. CoCoVM calls it on the roughly 62.9 kHz internal audio grid introduced in [Chapter 13](ch13-making-noise.md). The source describes that rate as close enough for the same constants and notably closer than the old once-per-scanline rate. This is not a claim that the emulation derives component values from a physical schematic.
 
 The activity detector runs whether or not the CoCo's analog mux currently selects cartridge sound. Status belongs to the cartridge, not to what the speaker happens to receive. That separation lets software prepare or monitor a sound while another source is selected.
 
@@ -274,4 +276,4 @@ These tests establish agreement with the pinned code's cited reference and with 
 
 The chapter began with a processor that could stop while music continued. The GMC achieves that with counters and a shift register. The Sound/Speech Cartridge goes much further: one host byte interrupts a second CPU, whose firmware moves data across shared port pins to two independent sound chips. One of those chips runs a bit-addressed program that turns a pulse or noise into speech through twelve filter poles.
 
-The common emulation technique is to keep every clocked machine honest. Counters retain phase, instructions consume cycles, overshoot becomes debt, speech samples follow a rational clock ratio, and status comes from signals rather than shortcuts. In the next part, the same discipline moves from sound to storage, where timing and signal shape decide whether a stream of pulses becomes data at all.
+Follow one host write and you can see where each device keeps time. Counters retain phase, instructions consume cycles, overshoot becomes debt, speech samples follow a rational clock ratio, and status comes from signals rather than shortcuts. In the next part, the same discipline moves from sound to storage, where timing and signal shape decide whether a stream of pulses becomes data at all.

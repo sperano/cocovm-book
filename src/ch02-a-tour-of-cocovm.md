@@ -429,9 +429,8 @@ now have two programs in the directory. Create another machine from the
 same template. How many programs does `DIR` find this time? If each
 student has a private copy, only `STAIRS` should appear.
 
-Remember
-`tour.dsk`. You mounted that image for one session. A template starts from the saved definition. It
-copies the disks, tapes, cartridge files, and DriveWire share folders used
+Remember `tour.dsk`? You mounted that image for one session. A template
+starts from the saved definition. It copies the disks, tapes, cartridge files, and DriveWire share folders used
 from the machine's data folder. An absolute path to an image elsewhere
 still leads each copy to the same file. Look at the path before relying
 on separate copies. You can manage the templates themselves under
@@ -447,7 +446,8 @@ when it reappears, even if the machine has spent a night switched off.
 
 Widen the VM window until you can see the **State** selector, **Save**, and
 **Load**. If they're grouped under **States**, open that menu. Choose an
-empty slot and click **Save**. All VM windows share the five numbered slots. Saving to **State 1** in the CoCo 2 window would overwrite
+empty slot and click **Save**. All VM windows share the five numbered slots.
+Saving to **State 1** in the CoCo 2 window would overwrite
 **State 1** from the CoCo 3. If every slot is in use, choose
 **Save to File…** and pick a new filename instead.
 
@@ -459,10 +459,12 @@ ready to accept a different answer.
 
 A *quick state* saves the processor, RAM, and the state of the devices.
 That includes enough of BASIC's housekeeping to know what to do with
-your answer. For disks and tapes it records the paths to the files.
-If you save a state, format a floppy, and load that state, you'll get
-the old question back. The floppy will still be freshly formatted.
-Keep a separate copy of any disk image you want to experiment on.
+your answer. For disks and tapes it records file paths and checksums.
+
+Suppose you save a state, format a floppy, and load that state again.
+You get the old question back, along with a warning that the image
+has changed. The floppy is still freshly formatted. Keep a separate
+copy of any disk image you want to experiment on.
 
 ### Pause and suspend
 
@@ -601,7 +603,7 @@ answer into the source while you still have the example running.
 | Where do the CoCo 2 characters and the CoCo 3's narrow columns come from? | [Chapter 10, *The MC6847 VDG: Text, Semigraphics, and PMODE*](ch10-the-mc6847-vdg.md#a-byte-becomes-a-character) and [Chapter 11, *The GIME: CoCo 3 Graphics*](ch11-the-gime.md#native-text-and-its-attribute-byte) |
 | Why do the asterisks look different on a TV? | [Chapter 12, *Through a Television: Composite Video, Artifacts, and Presentation*](ch12-through-a-television.md) |
 | What moves the tape position during `CSAVE` and `CLOAD`? | [Chapter 15, *Cassettes*](ch15-cassettes.md) |
-| What flashes the drive light when you type `DIR`? | [Chapter 16, *Floppy Disks: The WD1773 and the FD-502*](ch16-floppy-disks.md) follows the disk request. [Chapter 20](ch20-the-frontend.md#chrome-that-reports-hardware-activity) draws the icon. |
+| What flashes the drive light when you type `DIR`? | [Chapter 16, *Floppy Disks: The WD1773 and the FD-502*](ch16-floppy-disks.md) follows the disk request. [Chapter 20](ch20-the-frontend.md#reading-the-status-bar) draws the icon. |
 | What starts a cartridge program? | [Chapter 17, *Cartridges and the Multi-Pak Interface*](ch17-cartridges-and-the-multi-pak.md#how-a-rom-pak-starts) |
 | Where does a DriveWire or virtual hard disk request go? | [Chapter 18, *Hard Disks and DriveWire*](ch18-hard-disks-and-drivewire.md) |
 | How can a VM resume partway through `INPUT`? | [Chapter 22, *Save States*](ch22-save-states.md) |

@@ -43,7 +43,7 @@ window.
 There is also a boundary worth preserving. The MCP code does not become a
 second emulator frontend with its own disks, breakpoints, or pause state. It
 uses the manager's saved-machine slugs, the application's media methods, and
-the debugger state introduced in [Chapter 23](ch23-the-debugger.md). A
+the debugger state introduced in [Chapter 23, *The Debugger*](ch23-the-debugger.md). A
 breakpoint set from the debugger window is therefore visible through MCP, and
 a breakpoint set remotely appears in the window. One machine has one state,
 however many surfaces control it.
@@ -129,13 +129,17 @@ fn supports_structured_output(self) -> bool {
     self == Self::June2025
 }
 ```
-*Listing 24-1. Version-dependent MCP features are explicit predicates (crates/coco-egui/src/control/mcp.rs, lines 35–42 and 52–64, excerpted).*
+*Listing 24-1. Version-dependent MCP features are explicit predicates (`crates/coco-egui/src/control/mcp.rs`, lines 35–42 and 52–64, excerpted).*
 
 The MCP layer uses those predicates to remove fields older clients do not
 understand. June 2025 clients receive an `outputSchema` in applicable tool
 definitions and matching `structuredContent` in results. Older clients still
 receive the human-readable text content. Compatibility is therefore a matter
 of shaping the response, not maintaining three implementations of every tool.
+
+Keep [Appendix D, *MCP Tool Reference*](appendix-d-mcp-tools.md) open as you try the tools.
+For each call you can check which arguments you need, whether the VM
+can be paused, and which fields to look for in the reply.
 
 ### The Local Port Is Still a Security Boundary
 
@@ -170,7 +174,7 @@ fn constant_time_eq(a: &[u8; DIGEST_LEN], b: &[u8; DIGEST_LEN]) -> bool {
     std::hint::black_box(diff) == 0
 }
 ```
-*Listing 24-2. Authentication compares fixed-size token digests without an early exit (crates/coco-egui/src/control/auth.rs, lines 38–44 and 68–71).*
+*Listing 24-2. Authentication compares fixed-size token digests without an early exit (`crates/coco-egui/src/control/auth.rs`, lines 38–44 and 68–71).*
 
 Authentication happens after the request headers arrive but before the body is
 read. A bad credential therefore cannot occupy a connection slot while slowly
@@ -192,7 +196,7 @@ continues on loopback. Even with a token, the transport remains plain HTTP.
 The README therefore limits all-interface use to a trusted network or an SSH
 tunnel. The token authenticates; it does not encrypt.
 
-## The Catalog Is the User Interface
+## Finding the Right Tool
 
 An MCP client learns the server through `initialize`, `tools/list`, and
 `resources/list`. Tool definitions carry JSON Schemas, descriptions, and—on
@@ -217,7 +221,7 @@ The tools fall into a few working groups:
 - Media tools insert and eject floppies, tapes, VHDs, and DriveWire disks;
   rewind tape; insert or remove a cartridge; and select a Multi-Pak slot.
 - State tools—`save_state` and `load_state`—use a path or a numbered quick
-  state, joining the snapshot machinery from [Chapter 22](ch22-save-states.md).
+  state, joining the snapshot machinery from [Chapter 22, *Save States*](ch22-save-states.md).
 - Debugger tools read and write registers, step, disassemble, manage
   breakpoints and watchpoints, run until a stop, and control the trace ring.
 
@@ -252,6 +256,7 @@ VM, `resources/list` advertises two URIs:
 cocovm://vm/<slug>/screen.txt
 cocovm://vm/<slug>/screen.png
 ```
+*Listing 24-3. The text and picture addresses for one machine (URI templates).*
 
 The text resource is the decoded text display: normally 32 columns by 16 rows,
 or 40/80 columns in a CoCo 3 high-resolution text mode. A graphics screen
@@ -320,7 +325,7 @@ pub(crate) fn is_abandoned(&self) -> bool {
     self.abandoned.load(Ordering::Acquire)
 }
 ```
-*Listing 24-3. An incoming call carries owned work, one reply path, and a shared abandonment flag (crates/coco-egui/src/control.rs, lines 117–123, 144–153, and 167–175, excerpted).*
+*Listing 24-4. An incoming call carries owned work, one reply path, and a shared abandonment flag (`crates/coco-egui/src/control.rs`, lines 117–123, 144–154, and 167–175, excerpted).*
 
 The manager drains at most eight queued calls per `update`. A bounded drain
 prevents a busy client from monopolizing the UI update that must also run
@@ -378,7 +383,7 @@ fn start_deferred(
     }
 }
 ```
-*Listing 24-4. Deferred work starts on the UI thread and leaves behind a condition, not a blocked frame (crates/coco-egui/src/manager/control/dispatch.rs, lines 399–437).*
+*Listing 24-5. Deferred work starts on the UI thread and leaves behind a condition, not a blocked frame (`crates/coco-egui/src/manager/control/dispatch.rs`, lines 404–437).*
 
 The manager checks pending conditions after running the VMs' fields. This
 ordering is important: a request waiting for the next field can complete in
@@ -462,7 +467,7 @@ fn parse_listing(listing: &str) -> Result<Vec<ListingLine<'_>>, String> {
     Ok(lines)
 }
 ```
-*Listing 24-5. BASIC input is validated as a transaction before the first key is typed (crates/coco-egui/src/control/enter_basic.rs, lines 101–134, excerpted).*
+*Listing 24-6. BASIC input is validated as a transaction before the first key is typed (`crates/coco-egui/src/control/enter_basic.rs`, lines 101–134, excerpted).*
 
 After each line, `enter_basic` uses the decoded screen and cursor rather than
 searching all video RAM for a question mark. BASIC prints an error report,
@@ -484,7 +489,7 @@ fn basic_error(screen: &ScreenSnapshot) -> Option<String> {
     (prompt == OK_PROMPT && BASIC_ERROR.is_match(report)).then(|| report.to_string())
 }
 ```
-*Listing 24-6. The cursor anchors BASIC error detection to the line that was just entered (crates/coco-egui/src/control/enter_basic.rs, lines 204–216).*
+*Listing 24-7. The cursor anchors BASIC error detection to the line that was just entered (`crates/coco-egui/src/control/enter_basic.rs`, lines 208–216).*
 
 The result reports how many listing lines were entered and includes the final
 screen. On failure it names `NEW` or the listing line being typed, says how far
@@ -500,6 +505,7 @@ Claude Code can register the default endpoint with one command:
 ```sh
 claude mcp add --transport http cocovm http://127.0.0.1:6809/mcp
 ```
+*Listing 24-8. Register the local server in Claude Code (`README.md`, line 161).*
 
 When a token is configured, add the required `Authorization: Bearer` header:
 
@@ -508,6 +514,7 @@ claude mcp add --transport http \
   --header "Authorization: Bearer $COCOVM_CONTROL_TOKEN" \
   cocovm http://127.0.0.1:6809/mcp
 ```
+*Listing 24-9. Register the server with a bearer token (shell example).*
 
 The shell expands `COCOVM_CONTROL_TOKEN` when the command runs. Claude Code
 stores the resulting header value in its MCP configuration; it does not read
@@ -538,6 +545,7 @@ replace line 10, run again, and read the screen.
   wait_for_text {pattern: "5", timeout_fields: 300}
   screen_text {}
 ```
+*Listing 24-10. Find a division by zero and change one line of BASIC (illustrative session).*
 
 This is debugging at the program's own interface. The agent can see decoded
 text, the cursor, a PNG, memory, registers, disassembly, breakpoints,
@@ -554,7 +562,7 @@ evidence explains itself.
 
 ## Testing the Boundary
 
-The architecture creates several seams for verification. At the MCP/tool seam,
+You can test the tool layer without starting a CoCo. In Listing 24-7,
 the `Backend` trait has one method:
 
 ```rust,ignore
@@ -562,7 +570,7 @@ pub trait Backend {
     fn call(&mut self, req: &Request) -> Result<Reply, ControlError>;
 }
 ```
-*Listing 24-7. Tool formatting depends on a one-method backend contract (crates/coco-egui/src/control/tools.rs, lines 32–36).*
+*Listing 24-11. Tool formatting depends on a one-method backend contract (`crates/coco-egui/src/control/tools.rs`, lines 34–36).*
 
 Mock backends can assert the exact internal request a tool emits and return a
 chosen reply or error. These tests cover argument parsing, schema bounds,
@@ -590,36 +598,28 @@ clients. Each initializes a session and repeatedly calls `list_vms` with a
 two-second request timeout. The runner records successes, failures, a
 millisecond latency histogram, p95 and p99 buckets, maximum latency, and
 samples that exceed the histogram range, while the normal performance harness
-also measures manager updates and fields run. The scenario does not prove
-every tool fast; it checks that bounded concurrent control traffic coexists
-with a live desktop workload and produces a report with successful requests.
+also measures manager updates and fields run. You can see whether the
+desktop keeps advancing the guest fields while it answers `list_vms`.
+Try the same experiment with another tool before drawing conclusions
+about its cost.
 
 There are limits to that evidence. Mocked tool tests prove translation, not
 the behavior of a particular ROM. The 249-character BASIC line and the
 two-rows-above-cursor rule are explicitly measured against `coco3.rom` and
 documented as such; they are not universal hardware laws. The HTTP tests prove
 CoCoVM's selected transport subset, not interoperability with every MCP client.
-The desktop capture in Figure 24-4 still requires a display session and a real
-client, which is why it remains a production TODO rather than a fabricated
-image.
+To test the whole path, try the session in Figure 24-4 with your own
+client and check the attached screen against the VM window.
 
-## One More Frontend, Not Another Machine
+## Back at the BASIC Prompt
 
-The MCP server begins at a network port, but its interesting design is inside
-the application. A connection thread owns protocol parsing and can wait. The
-frame loop owns the manager and can advance work without waiting. Between
-them, an `Incoming` request and `ReplyHandle` carry owned data across a bounded
-queue. Deferred operations become explicit conditions checked after emulated
-fields, with cleanup for pauses, timeouts, disconnections, and fast-forward.
+When you ask for a BASIC listing, `enter_basic` validates it, types it
+through the keyboard, and reads the ROM's answer from the display. The
+connection thread can wait while the frame loop runs the fields BASIC
+needs to scan the keyboard. The same screen is available through the
+screen tools and the resources.
 
-That structure is what makes high-level automation trustworthy. `enter_basic`
-does not scribble a tokenized program into RAM; it validates the complete
-listing, types through the keyboard, waits for the ROM, and reads the ROM's
-answer from the display. Screen resources do not invent a separate capture
-path; they reuse the same actions as screen tools. Debugger calls share the
-same breakpoints and pause state as the window.
-
-From outside, the client sees names, schemas, structured results, and useful
-errors. From inside, CoCoVM still sees ordinary manager actions performed at a
-safe point in its frame loop. That is the central bargain of the server: the
-machine becomes scriptable without becoming two machines.
+That brings us back to the green prompt. Suppose the program runs and
+prints 5. What does that tell you about the keyboard timing, the display,
+or the processor? [Chapter 25, *Verifying Against Reality*](ch25-verifying-against-reality.md) asks how far you can trust a passing test
+and where to look for an independent check.

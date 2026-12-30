@@ -4,11 +4,11 @@ Type `CLOAD` at a Color BASIC prompt and the machine appears to wait for a sound
 
 There is almost no dedicated digital hardware in that path. A motor relay, the six-bit sound DAC, and one PIA input pin connect the computer to an ordinary cassette recorder. The ROM supplies the modem in software. This makes cassette I/O a compact study in emulation: bytes become bits, bits become time, analog crossings become logic levels, and a mechanical delay can decide whether a load succeeds.
 
-By the end of this chapter, you can read a Color Computer cassette block, explain the two measured tones that carry it, and follow a `.cas` or `.wav` file through CoCoVM's virtual deck. You can also see why recording needs timestamps and synchronization rather than a byte buffer alone.
+How long should a one last? You can measure it in CPU cycles as the ROM writes a tape. Then you can use that measurement to play a `.cas` file back through the same PIA and see whether the ROM recognizes its own work.
 
 ## Three Wires and a Recorder
 
-[Chapter 9, *The PIAs*](ch09-the-pias.md) introduced the pins shared by cassette I/O. PIA1 CA2 drives the motor relay. PIA1 PA2 through PA7 feed the six-bit DAC used for sound and cassette output. PIA1 PA0 receives the cassette input after the machine's analog circuitry has reduced the waveform to a logic level. Software reaches port A through `$FF20` and its control register through `$FF21`.
+[Chapter 9, *The PIAs: Keyboard, Joysticks, and the Lines Between*](ch09-the-pias.md) introduced the pins shared by cassette I/O. PIA1 CA2 drives the motor relay. PIA1 PA2 through PA7 feed the six-bit DAC used for sound and cassette output. PIA1 PA0 receives the cassette input after the machine's analog circuitry has reduced the waveform to a logic level. Software reaches port A through `$FF20` and its control register through `$FF21`.
 
 The direction registers still apply. The DAC sees the actual output pins, so a one in the port latch contributes only when the corresponding DDRA bit is an output. On input, CoCoVM drives PA0 from the deck and lets the other unused input pins float high. The same port byte can therefore contain cassette input, serial output, and DAC output without those jobs becoming interchangeable.
 
@@ -53,7 +53,7 @@ if window == LEADER {
     };
 }
 ```
-*Listing 15-1. The recording decoder hunts bit by bit for leader and sync before locking to byte boundaries (crates/coco-core/src/cassette/demodulate.rs, lines 103–119).*
+*Listing 15-1. The recording decoder hunts bit by bit for leader and sync before locking to byte boundaries (`crates/coco-core/src/cassette/demodulate.rs`, lines 107–119).*
 
 The decoder preserves framing bytes, but it does not validate the checksum. The ROM does that while loading, and the integration tests independently parse recorded blocks and assert their checksums. Keeping those responsibilities separate lets the deck reproduce a damaged tape rather than quietly repairing it.
 
@@ -98,7 +98,7 @@ if self.spinup_left > 0 {
 }
 self.clock += u64::from(cycles);
 ```
-*Listing 15-2. An off-to-on relay edge arms spin-up, during which the tape clock and position remain still (crates/coco-core/src/cassette.rs, lines 295–314, recording-idle branch trimmed).*
+*Listing 15-2. An off-to-on relay edge arms spin-up, during which the tape clock and position remain still (`crates/coco-core/src/cassette.rs`, lines 295–314, recording-idle branch trimmed).*
 
 At end of tape, or while the motor is off or spinning up, `input_bit` returns high. Otherwise it selects the measured high-half width for the current bit and compares it with the elapsed cycles. The PIA read path puts that result on PA0 while every other unused port-A input remains high.
 
@@ -115,7 +115,7 @@ The next stage hunts at bit granularity for `$55` and `$3C`, as Listing 15-1 sho
 ![Recording moves from DAC edges through period classification and leader hunting to a block-aligned byte stream, then splices it at the head.](images/fig-15-03-recording-state-machine.svg)
 *Figure 15-3. Recording moves from DAC edges through period classification and leader hunting to a block-aligned byte stream, then splices it at the head.*
 
-A finished decode lands only if a tape is mounted and the recovered bytes contain `$3C`. This guard discards stray DAC activity without changing the tape. A valid recording truncates the old byte stream at the head position captured on its first transition and appends the decoded bytes. Recording after loading one file therefore places a second file after it; recording from a rewound head overwrites from the beginning. The operation is a splice at the head, but it does not preserve an old tail beyond that point.
+CoCoVM writes the decoded bytes only if you have mounted a tape and the stream contains `$3C`. This guard discards stray DAC activity without changing the tape. A valid recording truncates the old byte stream at the head position captured on its first transition and appends the decoded bytes. Recording after loading one file therefore places a second file after it; recording from a rewound head overwrites from the beginning. The operation is a splice at the head, but it does not preserve an old tail beyond that point.
 
 The virtual deck cannot know immediately whether a stopped motor marks a short inter-block pause or the end of `CSAVE`. It waits for two seconds of motor-off emulated time before automatically finalizing. The ROM's ordinary gap is about half a second, so the capture survives it. Rewind and explicit seek finalize immediately. Once a valid recording lands, the frontend receives a one-shot notification and writes the dirty tape back rather than waiting for eject or shutdown.
 
@@ -138,22 +138,24 @@ Ok(choose_best_decode(
     demodulate(&inverted),
 ))
 ```
-*Listing 15-3. WAV import converts both polarities to transitions and chooses between their decoded byte streams (crates/coco-core/src/cassette_wav.rs, lines 394–400).*
+*Listing 15-3. WAV import converts both polarities to transitions and chooses between their decoded byte streams (`crates/coco-core/src/cassette_wav.rs`, lines 394–400).*
 
 The WAV parser walks RIFF chunks rather than assuming `fmt ` comes first, rejects non-PCM formats and unsupported sample depths, and reports truncated chunks as errors. The test suite also widens exported eight-bit samples to signed 16-bit PCM and verifies that import recovers the same tape.
 
 TODO(screenshot): Capture a running CoCoVM VM during `CLOAD` with a tape mounted, the cassette icon red and its reels turning, and the status-bar `filename.cas [position/length]` counter visible; crop to the VM window as Figure 15-4.
 
+*Figure 15-4. The cassette counter advances as BASIC loads the program.*
+
 The status icon is intentionally a status display rather than a transport model. It turns red while the relay is closed. Its reels turn with byte progress, continue at a fixed visual speed during spin-up or a parked motor, and stop when the motor does. The label reports the mounted file and decoded-byte position.
 
 ## Verification from Pins to BASIC
 
-The fastest tests avoid ROMs. One plays a framed byte stream through the virtual deck, samples the squared PA0 output in seven-cycle steps, converts the inverted signal back to transitions, and requires demodulation to reproduce every input byte. Seven divides neither bit period, so phase errors accumulate instead of being hidden by a convenient test interval. Other tests prove that motor-off freezes position and captures nothing, that seeking clamps, and that sync-less activity is discarded.
+The fastest tests avoid ROMs. One plays a framed byte stream through the virtual deck, samples the squared PA0 output in seven-cycle steps, converts the inverted signal back to transitions, and requires demodulation to reproduce every input byte. Seven divides neither bit period, so successive samples land at different offsets from the edges. Other tests prove that motor-off freezes position and captures nothing, that seeking clamps, and that sync-less activity is discarded.
 
 Recording tests exercise the state machine rather than only its helper functions. They check the live counter, appending a second file at the current head, overwriting from a rewind, preserving a capture through a short motor gap, finalizing it after two seconds, and reporting a landed recording exactly once. WAV tests cover exact byte round trips, inverted polarity, 16-bit import, malformed headers, and non-PCM rejection.
 
-The strongest path boots the real ROM. On a CoCo 3 it types `10 PRINT "HI"`, performs `CSAVE"X"`, checks the decoded namefile, data, end block, and every checksum, rewinds, clears the program, performs `CLOAD`, and runs it. The screen must print `HI`. A sibling CoCo 2 boot test repeats the round trip through the plain SAM bus path. Both require the ROM assets; when they are absent, they return without claiming that the ROM path ran.
+The CoCo 3 integration test boots the ROM, types `10 PRINT "HI"`, performs `CSAVE"X"`, checks the decoded namefile, data, end block, and every checksum, rewinds, clears the program, performs `CLOAD`, and runs it. The screen must print `HI`. A sibling CoCo 2 boot test repeats the round trip through the plain SAM bus path. Both require the ROM assets; when they are absent, they return without claiming that the ROM path ran.
 
 The calibration example supplies different evidence. It records the stock ROM's transitions and prints histograms of edge and midpoint-crossing intervals. Those measurements support the half-cycle constants and LSB-first framing used by the implementation. They do not establish how every recorder, tape formulation, or aging CoCo analog stage behaves. WAV hysteresis remains a tunable heuristic, and checksum acceptance remains the ROM's responsibility.
 
-A cassette command is therefore more than file input. It is a conversation between software timing, a PIA, an analog threshold, and a transport that takes time to move. CoCoVM keeps those layers visible: `.cas` holds the bytes, the deck turns them into measured tones, the relay gates time, and recording reconstructs alignment from edges. The next chapter replaces the tape's serial patience with a floppy controller that can halt the processor when a byte is due.
+When you type `CLOAD`, the ROM has to wait for the motor, find the leader, and time the transitions on PA0 before it can read a single program byte. CoCoVM keeps those layers visible: `.cas` holds the bytes, the deck turns them into measured tones, the relay gates time, and recording reconstructs alignment from edges. [Chapter 16, *Floppy Disks: The WD1773 and the FD-502*](ch16-floppy-disks.md) replaces the tape's serial patience with a floppy controller that can halt the processor when a byte is due.

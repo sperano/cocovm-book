@@ -4,7 +4,7 @@ A floppy drive makes its work audible. You hear the motor, then the head steppin
 
 The first agreement is a seven-byte *virtual hard disk*, or VHD, interface. NitrOS-9 writes a sector number and a memory address, asks for a transfer, and finds 256 bytes moved without a controller, cable, or interrupt. The second is DriveWire: a byte protocol that sends sector requests through two Becker-port registers to a server on the host. HDB-DOS gives Disk BASIC that service; NitrOS-9 uses it for disks, virtual serial lines, host files, and printing.
 
-These are tempting devices to model as convenient file copies. That shortcut misses nearly everything interesting. A VHD transfer passes through the CoCo 3's live MMU mapping. A DriveWire request can stall halfway through a packet. Host paths must stay inside their shares, two virtual machines must not overwrite the same file, and a slow host filesystem must not freeze the emulated processor. By the end of the chapter, you will have two disk paths that look small from the guest and remain well behaved when the host becomes complicated.
+Suppose your program saves a file and then hangs. On the VHD path, a slow host write can hold up the emulated processor. With DriveWire, the CPU can keep running while the server waits for a worker thread. Following one sector through both paths gives you a way to tell where the wait occurs.
 
 ## Seven Registers and a Flat File
 
@@ -27,7 +27,7 @@ The three commands are Read (`$00`), Write (`$01`), and Flush (`$02`). A status 
 
 A Read clears a 256-byte temporary buffer, fills as much as the image contains, and writes the whole buffer to guest memory. A short final sector is therefore padded with zeroes, and a read wholly beyond the file also returns zeroes. Write grows the image when necessary, including a zero-filled gap before a distant sector. Flush asks the host file to push buffered writes onward; doing nothing is enough for an in-memory test image.
 
-The transfer loop is small, but the call to `self.write` is its load-bearing detail:
+Watch where the loop calls `self.write` in Listing 18-1.
 
 ```rust,ignore
 /// READ: fetch the sector at `drive`'s LRN (zero-padding any short/EOF
@@ -49,7 +49,7 @@ fn vhd_read_sector(&mut self, drive: usize) {
     }
 }
 ```
-*Listing 18-1. A VHD Read enters memory through the ordinary system bus (crates/coco-core/src/bus/vhd_bridge.rs, lines 47–64).*
+*Listing 18-1. A VHD Read enters memory through the ordinary system bus (`crates/coco-core/src/bus/vhd_bridge.rs`, lines 47–64).*
 
 The buffer is a 16-bit *logical* address. On a CoCo 3, every byte in this loop takes the GIME translation active at that address. Incrementing past `$FFFF` wraps to `$0000`, and a buffer that overlaps I/O performs I/O. That last case explains the device's reentrancy guard: a transfer that reaches `$FF83` must not recursively start another command and overwrite the outer command's result. Register writes encountered elsewhere in the window still take effect.
 
@@ -66,6 +66,7 @@ DIR
 10 REM WRITTEN THROUGH DRIVEWIRE
 SAVE "HELLO"
 ```
+*Listing 18-2. Save a short BASIC program through HDB-DOS (example session).*
 
 The program does not know whether sectors reach a virtual hard disk, a DriveWire server, or another HDB-DOS backend. CoCoVM does not implement HDB-DOS; it runs an HDB-DOS ROM whose driver talks to the emulated interface. That boundary matters when we assign evidence: a successful `SAVE` verifies the server and the guest ROM together, not a reimplementation of BASIC's filesystem in Rust.
 
@@ -75,12 +76,13 @@ DriveWire exposes four configured drives numbered 0 through 3. Ordinary DriveWir
 drive     = LSN / 630
 local LSN = LSN % 630
 ```
+*Listing 18-3. Split a logical sector number into a drive and a sector on that drive (pseudocode).*
 
 Thus global sector 630 is local sector 0 on drive 1. NitrOS-9's native DriveWire driver already sends a real drive and local LSN, so this remapping must be disabled after HDB-DOS has bootstrapped such a system. Named objects are the exception: if the wire drive already identifies one, it bypasses the division.
 
 ## A Disk Transaction over Two Registers
 
-The *Becker port* reduces the guest-facing transport to `$FF41` and `$FF42`. Reading status at `$FF41` returns bit 1 set when a reply byte is ready. Reading data at `$FF42` removes the next reply byte; writing it contributes one request byte. A write to status is swallowed. On a CoCo 3 these addresses lie in the SCS* window, so INIT0's MC2 bit must open that window. When DriveWire is enabled, its intercept takes precedence over a cartridge at the same addresses.
+The *Becker port* reduces the guest-facing transport to `$FF41` and `$FF42`. Reading status at `$FF41` returns bit 1 set when a reply byte is ready. Reading data at `$FF42` removes the next reply byte; writing it contributes one request byte. A write to status is swallowed. On a CoCo 3 these addresses lie in the `SCS*` window, so INIT0's MC2 bit must open that window. With DriveWire enabled, the Becker port gets the first chance to respond. That is why the Games Master Cartridge in [Chapter 14, *Sound Chips and Synthetic Speech*](ch14-sound-chips-and-synthetic-speech.md) loses its sound port at `$FF41`.
 
 ```rust,ignore
 pub(super) fn becker_read(&mut self, addr: u16) -> Option<u8> {
@@ -111,7 +113,7 @@ pub(super) fn becker_write(&mut self, addr: u16, val: u8) -> bool {
     }
 }
 ```
-*Listing 18-2. The Becker intercept polls host work before reads and timestamps each request byte (crates/coco-core/src/bus/io.rs, lines 29–58).*
+*Listing 18-4. The Becker intercept polls host work before reads and timestamps each request byte (`crates/coco-core/src/bus/io.rs`, lines 29–58).*
 
 The port does not frame packets. The server's state machine gives each byte meaning according to the opcode and the bytes already received. A Read request begins with opcode `$52`, followed by a drive byte and a big-endian 24-bit LSN. On success, the reply is status `$00`, 256 data bytes, then a two-byte big-endian checksum. The checksum is the ordinary 16-bit sum of the sector's bytes. Its error constant is named CRC, but no polynomial is involved and the largest possible sum, 65,280, cannot overflow 16 bits.
 
@@ -143,7 +145,7 @@ pub const CHANNEL_COUNT: usize = 15;
 /// control for them.
 pub const CHANNEL_BUFFER_BYTES: usize = 4096;
 ```
-*Listing 18-3. Channel count and capacity follow from the poll encoding and lack of flow control (crates/coco-core/src/drivewire/channel.rs, lines 17–27).*
+*Listing 18-5. Channel count and capacity follow from the poll encoding and lack of flow control (`crates/coco-core/src/drivewire/channel.rs`, lines 17–27).*
 
 A host API cannot safely identify an open channel by number alone. The guest can close `/N1` and reopen it while a service still holds the old reference. CoCoVM therefore puts a session number and an epoch in each handle. Reopening changes the session; reset, restore, and stop change the epoch. Operations through an earlier handle fail as stale instead of injecting data into a different guest session.
 
@@ -162,6 +164,7 @@ dw disk insert 1 /shared/system.dsk
 dw disk eject 1
 dw disk eject all
 ```
+*Listing 18-6. Inspect the server and change the disk in drive 1 (example shell commands).*
 
 Verbs ignore case and accept an unambiguous abbreviation. A path is the remainder of the line, so spaces survive parsing. `server dir` lists a host share directory, while `server list` streams a file's bytes. `disk show` describes configured and guest-mounted images. Insert and eject affect only the current running session; they do not rewrite the saved machine definition.
 
@@ -169,7 +172,7 @@ Every reply starts with either `OK command successful` or `FAIL nnn text`, follo
 
 Figure 18-3 follows a command across both halves of the design. The channel recognizes a complete line, the command task submits host operations, and completed bytes return through the channel. The emulation thread never opens the requested file itself.
 
-![Fifteen virtual channels share the Becker stream, and a dw command crosses a bounded host worker before its reply returns.](images/fig-18-03-channels-command.svg)
+![Fifteen virtual channels share the Becker stream, and a `dw` command crosses a bounded host worker before its reply returns.](images/fig-18-03-channels-command.svg)
 *Figure 18-3. Fifteen virtual channels share the Becker stream, and a `dw` command crosses a bounded host worker before its reply returns.*
 
 Output is streamed rather than accumulated without limit. The command advances only while no host request is pending. It first copies as much output as the channel accepts, waits if capacity remains full, then submits the next filesystem job. When no more jobs remain, it hangs up the command side of the channel.
@@ -214,7 +217,7 @@ fn advance(&mut self, index: usize) {
     }
 }
 ```
-*Listing 18-4. A command alternates bounded channel output with bounded host work (crates/coco-core/src/drivewire/command.rs, lines 359–396).*
+*Listing 18-7. A command alternates bounded channel output with bounded host work (`crates/coco-core/src/drivewire/command.rs`, lines 359–396).*
 
 ## Named Objects above the Disk Drives
 
@@ -262,7 +265,7 @@ fn contain(root: &Path, host: &Path) -> Result<(), ShareError> {
     }
 }
 ```
-*Listing 18-5. Canonicalization makes symlink targets visible before the containment test (crates/coco-core/src/drivewire/share/path.rs, lines 155–168 and 268–274).*
+*Listing 18-8. Canonicalization makes symlink targets visible before the containment test (`crates/coco-core/src/drivewire/share/path.rs`, lines 157–169 and 268–274).*
 
 > **Warning:** There is a remaining check-to-open race. Another host process can replace a symlink after canonicalization and before CoCoVM opens the path. The guest services cannot create symlinks, which narrows the opportunity, but the code documents rather than conceals the gap.
 
@@ -274,7 +277,11 @@ This design separates two kinds of backpressure. The host executor bounds reques
 
 TODO(screenshot): Capture the **DriveWire** tab of a machine's settings with at least one disk image and two host shares configured, including one read-only share; crop to the settings window as Figure 18-5.
 
+*Figure 18-5. The CoCo can use a disk image and two shared folders. One share is read-only.*
+
 TODO(screenshot): Capture a running NitrOS-9 shell after `dw server dir` lists the contents of a configured host share, with the command and successful listing visible; crop to the VM window as Figure 18-6.
+
+*Figure 18-6. The guest lists a directory on the host through DriveWire.*
 
 ## Printing Is Another Queue
 
@@ -301,7 +308,7 @@ fn retry(&mut self, job: PrintJob, dir: &Path, format: PrintFormat) {
     }
 }
 ```
-*Listing 18-6. A failed print job remains available without becoming a busy retry loop (crates/coco-core/src/drivewire/printer.rs, lines 237–249).*
+*Listing 18-9. A failed print job remains available without becoming a busy retry loop (`crates/coco-core/src/drivewire/printer.rs`, lines 237–249).*
 
 The open job belongs to serialized guest state, but finished jobs are host work and do not enter snapshots. Restoring a snapshot can continue collecting an unfinished guest job without delivering an already flushed job twice.
 
@@ -309,7 +316,7 @@ The open job belongs to serialized guest state, but finished jobs are host work 
 
 The VHD tests begin with individual register semantics: drive selection and deselection, no readback from address latches, power-on and error status, EOF padding, image extension, wrapping logical addresses, MMU translation, and reentrant I/O. File-backed tests cover host failures and flushing. The strongest VHD test installs the required ROM and disk assets, boots NitrOS-9 EOU through an FD-502 bootstrap, reaches the shell on the VHD system image, and requires `dir /dd` to show `OS9Boot`, `CMDS`, and `SYS`. It runs both with the disk cartridge directly attached and in Multi-Pak slot 4.
 
-DriveWire protocol tests feed exact bytes to the server. They check ordinary and extended reads, writes, big-endian fields, checksum failures, HDB-DOS remapping, timeout recovery, status polling, unsupported opcodes, host completion, cancellation, and backpressure. Channel tests cover every open, close, poll, block, capacity, fairness, stale-handle, reset, and restore path. Command tests exercise parsing and exact reply bytes.
+DriveWire protocol tests feed exact bytes to the server. They check ordinary and extended reads, writes, big-endian fields, checksum failures, HDB-DOS remapping, timeout recovery, status polling, unsupported opcodes, host completion, cancellation, and backpressure. Channel tests exercise opening, closing, polling, block transfers, capacity, fairness, stale handles, reset, and restore. Command tests exercise parsing and exact reply bytes.
 
 Filesystem tests use temporary roots. Path cases include `.` and `..`, invalid bytes, unavailable roots, in-root and escaping symlinks, dangling links, sorted and bounded directories, and creation through a contained parent. Two-machine tests prove sessions remain independent, a second VM cannot write a file the first has open, and Becker disk traffic continues while a share job waits. Named-object tests cover downward drive allocation, least-recently-used replacement, leases, HDB-DOS bypass, partial sectors, and reopening after restore. Printer tests cover parts, queue overflow, all outputs, failure retry, partial-file cleanup, reset, stop, suspend, and snapshot behavior.
 
@@ -319,4 +326,4 @@ Those boot tests return early when copyrighted ROMs or external disk images are 
 
 The remaining boundaries are equally explicit. VHD's initial selection and flush-error status are emulator choices rather than measurements. DriveWire compatibility is checked against cited server and guest implementations, not electrical hardware. Share confinement retains the host symlink race, and file leases do not coordinate other processes. Virtual serial channels drop excess guest output because their wire has no flow control.
 
-The seven VHD registers make a hard disk look like one large memory transfer. DriveWire starts with the same 256-byte sector and grows into a host-services boundary: packet parser, channel multiplexer, command runner, path jail, lease registry, and print spool. Keeping those layers explicit lets the guest see a small machine while the emulator accepts the responsibilities of the much larger host behind it. Chapter 19, *Printers, Serial Ports, and the Clock*, returns to the physical ports and timing devices that DriveWire partly replaces.
+A VHD command moves one 256-byte sector through the guest memory map. DriveWire starts with the same 256-byte sector and grows into a host-services boundary: packet parser, channel multiplexer, command runner, path jail, lease registry, and print spool. Keeping those layers explicit lets the guest see a small machine while the emulator accepts the responsibilities of the much larger host behind it. [Chapter 19, *Printers, Serial Ports, and the Clock*](ch19-printers-serial-ports-and-the-clock.md) returns to the physical ports and timing devices that DriveWire partly replaces.
